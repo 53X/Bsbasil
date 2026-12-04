@@ -72,7 +72,7 @@ export interface StoreProduct {
   media: StoreMedia[];
   options: StoreOption[];
   variants: StoreVariant[];
-  /** Colour chips from the product's Shopify colour entries. */
+  /** Shopify Color entries. A colourway with the same name supplies the dyes. A new colourway name is its own chip. */
   colors: StoreColor[];
 }
 
