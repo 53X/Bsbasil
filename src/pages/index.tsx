@@ -209,7 +209,7 @@ export default function HomePage() {
             </p>
           ) : (
             <div className="flex flex-col">
-              {promotions.filter((promotion) => promotion.imageUrl || promotion.videoUrl).map((promotion, index) => (
+              {promotions.map((promotion, index) => (
                 <PromotionCard key={promotion.id} promotion={promotion} index={index} />
               ))}
             </div>
@@ -244,21 +244,23 @@ function PromotionCard({ promotion, index }: { promotion: StorePromotion; index:
   const actionClass =
     'inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold uppercase tracking-[0.12em] text-primary-foreground sm:w-auto';
   const actionStyle = { background: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))' };
+  const label = promotion.buttonLabel || 'Shop now';
   const action = internal ? (
     <Link to={to} className={actionClass} style={actionStyle} data-offer-cta>
-      Shop Now
+      {label}
       <ArrowRight size={14} />
     </Link>
   ) : (
     <a href={to} className={actionClass} style={actionStyle} data-offer-cta>
-      Shop Now
+      {label}
       <ArrowRight size={14} />
     </a>
   );
+  const hasMedia = Boolean(promotion.videoUrl || promotion.imageUrl);
 
   return (
     <article className="border-t border-foreground/10">
-      <div className={`mx-auto grid max-w-content items-center gap-8 px-4 py-12 lg:grid-cols-2 ${flip ? 'lg:[&>*:first-child]:order-2' : ''}`}>
+      <div className={`mx-auto grid max-w-content items-center gap-8 px-4 py-12 ${hasMedia ? 'lg:grid-cols-2' : ''} ${hasMedia && flip ? 'lg:[&>*:first-child]:order-2' : ''}`}>
         <div>
           {promotion.offer ? (
             <p data-subhead className="mb-4 text-base font-semibold uppercase tracking-[0.16em] sm:text-lg" style={{ color: 'hsl(var(--brand-ink))' }}>
@@ -273,7 +275,7 @@ function PromotionCard({ promotion, index }: { promotion: StorePromotion; index:
           ) : null}
           <div className="mt-6">{action}</div>
         </div>
-        <div data-shop-photo className="overflow-hidden rounded-[1.25rem]">
+        {hasMedia ? <div data-shop-photo className="overflow-hidden rounded-[1.25rem]">
           {promotion.videoUrl ? (
             <video
               className="mx-auto block h-auto max-h-[min(70vh,36rem)] w-auto max-w-full"
@@ -292,7 +294,7 @@ function PromotionCard({ promotion, index }: { promotion: StorePromotion; index:
               sizes="(min-width: 1024px) 36rem, 92vw"
             />
           ) : null}
-        </div>
+        </div> : null}
       </div>
     </article>
   );

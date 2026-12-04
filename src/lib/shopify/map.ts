@@ -219,65 +219,51 @@ const SIZE_METAOBJECT_LABELS: Record<string, string> = {
 };
 
 /**
- * Shopify category Color metafield (shopify.color-pattern).
- * Storefront returns metaobject GIDs unless metaobject read is enabled.
- * Labels and swatches match the chips on the product page in Shopify admin.
+ * Colours come from Shopify metaobject fields on the product.
+ * custom.colourways holds garment colourways (name, top_colour, bottom_colour).
+ * shopify.color-pattern holds the category Color entries (label, color).
+ * A colour is added, renamed, recoloured, or removed by editing those entries.
  */
-const COLOR_METAOBJECTS: Record<string, { name: string; hex?: string }> = {
-  "gid://shopify/Metaobject/428477481045": { name: "Beige", hex: "#EAD8AB" },
-  "gid://shopify/Metaobject/428477448277": { name: "Navy", hex: "#282099" },
-  "gid://shopify/Metaobject/430355087445": { name: "Pink", hex: "#F4A7C5" },
-  "gid://shopify/Metaobject/430355120213": { name: "Yellow", hex: "#F2C94C" },
-  "gid://shopify/Metaobject/430355152981": { name: "Aqua", hex: "#7FDBE8" },
-  "gid://shopify/Metaobject/430355185749": { name: "Sky Blue", hex: "#9FD4F5" },
-  "gid://shopify/Metaobject/430357053525": { name: "Dusty Pink", hex: "#C9A3A8" },
-  "gid://shopify/Metaobject/430357086293": { name: "Sage", hex: "#B7CDB4" },
-  "gid://shopify/Metaobject/430357119061": { name: "Mauve", hex: "#B5A09A" },
-  "gid://shopify/Metaobject/430445166677": { name: "Blue", hex: "#3E6FB5" },
-};
+const COLOURWAY_NAME_KEYS = new Set(["name", "label", "title"]);
+const COLOURWAY_TOP_KEYS = new Set(["top_colour", "top_color", "top"]);
+const COLOURWAY_BOTTOM_KEYS = new Set(["bottom_colour", "bottom_color", "bottom"]);
+const COLOURWAY_SOLID_KEYS = new Set(["color", "colour"]);
 
-/**
- * Top-to-bottom stops for a colourway, keyed by product handle and the
- * Shopify colour label. `null` drops a metafield colour that is a dye in
- * another colourway, not its own garment. `name` is set when the garment's
- * colourway name is not the metafield label. Checked against the product photos.
- */
-const COLORWAY_STOPS: Record<string, Record<string, { stops: string[]; name?: string } | null>> = {
-  // Mint top, pink bottom. Yellow top, aqua bottom. Aqua is not a third garment.
-  "follow-your-intuition-sweatshirt-set": {
-    Pink: { name: "Mint Pink", stops: ["#7FDBE8", "#F4A7C5"] },
-    Yellow: { name: "Yellow Aqua", stops: ["#F2C94C", "#7FDBE8"] },
-    Aqua: null,
-  },
-  // Light blue shirt, navy patterned legs. Mauve shirt, beige patterned legs.
-  "bow-tie-suspender-romper": {
-    "Sky Blue": { stops: ["#9FD4F5", "#1E3358"] },
-    Mauve: { stops: ["#B5A09A", "#E6D3C0"] },
-  },
-  // White printed tee over a checkered dungaree. The sage metafield is the mint colourway.
-  "bunny-bow-checkered-romper": {
-    Pink: { stops: ["#F7F7F5", "#F4A7C5"] },
-    Sage: { name: "Mint", stops: ["#F7F7F5", "#C6E6C8"] },
-  },
-  // White/navy striped tee (white dominates) over dungaree shorts.
-  "animal-print-dungaree-romper": {
-    Pink: { stops: ["#F7F7F5", "#F4A7C5"] },
-    Blue: { stops: ["#F7F7F5", "#3E6FB5"] },
-  },
-  // Photo is the mauve shirt with beige patterned legs. One colourway, labeled Beige.
-  "baby-boys-smart-bow-tie-romper-set": {
-    Beige: { stops: ["#B5A09A", "#E6D3C0"] },
-  },
-};
+function metaobjectField(
+  fields: Array<{ key: string; value: string }> | null | undefined,
+  keys: Set<string>,
+): string {
+  const match = fields?.find((field) => keys.has(field.key));
+  return match?.value?.trim() ?? "";
+}
 
-function layoutColors(handle: string, colors: { name: string; hex?: string }[]): StoreColor[] {
-  const splits = COLORWAY_STOPS[handle];
-  return colors.flatMap((color) => {
-    const override = splits?.[color.name];
-    if (override === null) return [];
-    const stops = override && override.stops.length > 0 ? override.stops : color.hex ? [color.hex] : [];
-    return [{ name: override?.name || color.name, hex: color.hex ?? stops[0], stops }];
-  });
+function colourFromField(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  return /^#?[0-9a-f]{6}$/i.test(trimmed) && !trimmed.startsWith("#") ? `#${trimmed}` : trimmed;
+}
+
+function colourwayFromMetaobject(node: MetaobjectFieldNode): StoreColor | null {
+  const name = metaobjectField(node.fields, COLOURWAY_NAME_KEYS) || node.handle?.replace(/-/g, " ") || "";
+  if (!name) return null;
+  const top = colourFromField(metaobjectField(node.fields, COLOURWAY_TOP_KEYS));
+  const bottom = colourFromField(metaobjectField(node.fields, COLOURWAY_BOTTOM_KEYS));
+  const solid = colourFromField(metaobjectField(node.fields, COLOURWAY_SOLID_KEYS));
+  const stops = [top, bottom].filter(Boolean);
+  const unique = stops.filter((stop, index) => stops.indexOf(stop) === index);
+  const colours = unique.length > 0 ? unique : solid ? [solid] : [];
+  return { name, hex: colours[0], stops: colours };
+}
+
+function colourwayColors(
+  metafield?: {
+    references?: { nodes?: Array<MetaobjectFieldNode | null> | null } | null;
+  } | null,
+): StoreColor[] {
+  return (metafield?.references?.nodes ?? [])
+    .filter((node): node is MetaobjectFieldNode => Boolean(node))
+    .map(colourwayFromMetaobject)
+    .filter((color): color is StoreColor => Boolean(color));
 }
 
 /**
@@ -358,36 +344,6 @@ type MetaobjectFieldNode = {
   fields?: Array<{ key: string; value: string }> | null;
 };
 
-function colorMetafieldColors(
-  metafield?: {
-    value?: string | null;
-    references?: { nodes?: Array<MetaobjectFieldNode | null> | null } | null;
-  } | null,
-): { name: string; hex?: string }[] {
-  const fromRefs = (metafield?.references?.nodes ?? [])
-    .filter((node): node is MetaobjectFieldNode => Boolean(node))
-    .map((node) => {
-      const label = node.fields?.find((field) => field.key === "label")?.value;
-      const hex = node.fields?.find((field) => field.key === "color")?.value;
-      const name = label || node.handle?.replace(/-/g, " ") || "";
-      return name ? { name, hex: hex || undefined } : null;
-    })
-    .filter((color): color is { name: string; hex?: string } => Boolean(color));
-  if (fromRefs.length > 0) return fromRefs;
-
-  const raw = metafield?.value?.trim();
-  if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .map((id) => (typeof id === "string" ? COLOR_METAOBJECTS[id] : null))
-      .filter((color): color is { name: string; hex?: string } => Boolean(color));
-  } catch {
-    return [];
-  }
-}
-
 interface RawImage {
   url: string;
   altText?: string | null;
@@ -453,6 +409,15 @@ export interface RawProductNode {
     } | null;
   } | null;
   colorMetafield?: {
+    value?: string | null;
+    references?: {
+      nodes?: Array<{
+        handle?: string | null;
+        fields?: Array<{ key: string; value: string }> | null;
+      } | null> | null;
+    } | null;
+  } | null;
+  colourwaysMetafield?: {
     value?: string | null;
     references?: {
       nodes?: Array<{
@@ -646,6 +611,8 @@ export function mapProduct(node: RawProductNode): StoreProduct {
   );
   const badge = BADGES.find((name) => tags.some((tag) => tag.toLowerCase() === name.toLowerCase())) ?? "";
   const description = node.description?.trim() || htmlToText(node.descriptionHtml ?? "");
+  const colourways = colourwayColors(node.colourwaysMetafield);
+  const colors = colourways.length > 0 ? colourways : colourwayColors(node.colorMetafield);
 
   return {
     id: node.id,
@@ -669,7 +636,7 @@ export function mapProduct(node: RawProductNode): StoreProduct {
     media: media.length > 0 ? media : image ? [{ kind: "image", url: image, alt: node.title }] : [],
     options: mapOptions(node.options),
     variants,
-    colors: layoutColors(node.handle, colorMetafieldColors(node.colorMetafield)),
+    colors,
   };
 }
 

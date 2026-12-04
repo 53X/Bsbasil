@@ -3,6 +3,7 @@ import { Menu, X, ShoppingBag } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '@/contexts/auth-context';
+import { warmRoutes } from '@/lib/warm-routes';
 import { useCart } from '@/contexts/use-cart';
 
 export default function Header() {
@@ -110,7 +111,10 @@ export default function Header() {
               </span>
             </Link>
             <button
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              onClick={() => {
+                warmRoutes();
+                setIsMobileMenuOpen(!isMobileMenuOpen);
+              }}
               className="flex h-11 w-11 items-center justify-center lg:hidden"
               aria-label="Toggle menu"
               aria-expanded={isMobileMenuOpen}

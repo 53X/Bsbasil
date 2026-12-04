@@ -5,7 +5,6 @@ import { RouterProvider } from 'react-router/dom';
 import AiroErrorBoundary from '../export-plugins/AiroErrorBoundary';
 import CookieBannerErrorBoundary from '@/components/CookieBannerErrorBoundary';
 import RootLayout from './layouts/RootLayout';
-import Spinner from './components/Spinner';
 import { whenAwake } from '@/lib/page-scroll';
 import { routes } from './routes';
 
@@ -16,18 +15,10 @@ const CookieBanner = lazy(() =>
   })
 );
 
-const SpinnerFallback = () => (
-  <div className="flex justify-center py-8 h-screen items-center">
-    <Spinner />
-  </div>
-);
-
 const rootElement = (
-  <Suspense fallback={<SpinnerFallback />}>
-    <RootLayout>
-      <Outlet />
-    </RootLayout>
-  </Suspense>
+  <RootLayout>
+    <Outlet />
+  </RootLayout>
 );
 
 // Wrap the agent-editable flat `routes` array in a layout route so ScrollRestoration

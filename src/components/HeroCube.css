@@ -32,6 +32,12 @@
   cursor: grabbing;
 }
 
+/* One full turn is done: the next finger on the cube moves the page. */
+.hero-cube-link[data-cube-release] {
+  touch-action: pan-y;
+  cursor: auto;
+}
+
 .hero-cube-link:focus,
 .hero-cube-link:focus-visible {
   outline: none;

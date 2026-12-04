@@ -1,4 +1,4 @@
-import { StrictMode, Suspense } from 'react';
+import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { HelmetProvider } from '@dr.pogodin/react-helmet';
 import type { HelmetServerState } from '@dr.pogodin/react-helmet';
@@ -13,7 +13,6 @@ import {
 } from 'react-router';
 
 import RootLayout from './layouts/RootLayout';
-import Spinner from './components/Spinner';
 import { JsonLdSiteUrlProvider } from './lib/json-ld-site-url-context';
 import { routes } from './routes';
 
@@ -24,12 +23,6 @@ export interface RenderResult {
   redirect?: string;
 }
 
-const SpinnerFallback = () => (
-  <div className="flex justify-center py-8 h-screen items-center">
-    <Spinner />
-  </div>
-);
-
 // Mirrors the layout wrapping in App.tsx so client and server render the same
 // tree. Kept separate from the client `router` in App.tsx because
 // createBrowserRouter touches `window` at module load and must never be
@@ -37,11 +30,9 @@ const SpinnerFallback = () => (
 const routeTree: RouteObject[] = [
   {
     element: (
-      <Suspense fallback={<SpinnerFallback />}>
-        <RootLayout>
-          <Outlet />
-        </RootLayout>
-      </Suspense>
+      <RootLayout>
+        <Outlet />
+      </RootLayout>
     ),
     children: routes,
   },

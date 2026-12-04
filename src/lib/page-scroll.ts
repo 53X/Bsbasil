@@ -133,20 +133,24 @@ export function bindPointerScrub(
 
 /**
  * Cube only: left-right and up-down both turn the faces.
- * `onTurn` receives a signed pixel delta (down/right is positive).
+ * `onTurn` receives a signed pixel delta (down/right is positive)
+ * and whether it came from a drag or the wheel.
  */
 export function bindCubeSteer(
   el: HTMLElement,
-  onTurn: (delta: number) => void,
+  onTurn: (delta: number, source: 'pointer' | 'wheel') => void,
   onEnd?: () => void,
 ) {
   let pointerId: number | null = null;
   let lastX = 0;
   let lastY = 0;
   let dragged = false;
+  let nativeScroll = false;
 
   const finish = (event: PointerEvent) => {
     if (pointerId !== event.pointerId) return;
+    const passedToPage = nativeScroll;
+    nativeScroll = false;
     try {
       el.releasePointerCapture(event.pointerId);
     } catch {
@@ -158,7 +162,7 @@ export function bindCubeSteer(
       window.setTimeout(() => {
         delete el.dataset.dragged;
       }, 180);
-      onEnd?.();
+      if (!passedToPage) onEnd?.();
     }
   };
 
@@ -168,6 +172,13 @@ export function bindCubeSteer(
     lastX = event.clientX;
     lastY = event.clientY;
     dragged = false;
+    // After one full turn, a finger on the cube scrolls the page.
+    // Mouse drags still go through onTurn so the page can move without a trackpad.
+    if (el.dataset.cubeRelease === '1' && event.pointerType !== 'mouse') {
+      nativeScroll = true;
+      return;
+    }
+    nativeScroll = false;
     el.setPointerCapture(event.pointerId);
   };
 
@@ -178,14 +189,15 @@ export function bindCubeSteer(
     lastX = event.clientX;
     lastY = event.clientY;
     if (!dragged && Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
-    event.preventDefault();
     dragged = true;
-    onTurn(-dx + dy);
+    if (nativeScroll) return;
+    event.preventDefault();
+    onTurn(-dx + dy, 'pointer');
   };
 
   const onWheel = (event: WheelEvent) => {
     event.preventDefault();
-    onTurn(event.deltaY + event.deltaX);
+    onTurn(event.deltaY + event.deltaX, 'wheel');
   };
 
   const onClick = (event: MouseEvent) => {

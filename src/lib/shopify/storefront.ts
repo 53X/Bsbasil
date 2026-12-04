@@ -48,6 +48,18 @@ const PRODUCT_FIELDS = `
       }
     }
   }
+  colourwaysMetafield: metafield(namespace: "custom", key: "colourways") {
+    type
+    value
+    references(first: 20) {
+      nodes {
+        ... on Metaobject {
+          handle
+          fields { key value }
+        }
+      }
+    }
+  }
   collections(first: 10) { nodes { title } }
   media(first: 20) {
     nodes {
@@ -765,23 +777,48 @@ async function loadMetaobject(type: string, handle: string): Promise<MetaobjectF
   return data.metaobject?.fields ?? null;
 }
 
+let aboutCache: StoreAbout | null = null;
+let aboutFlight: Promise<StoreAbout> | null = null;
+let contactCache: StoreContact | null = null;
+let contactFlight: Promise<StoreContact> | null = null;
+
 /** About page copy from the `about_page` metaobject. Add story points, then attach them under Values. */
-export async function loadAboutPage(): Promise<StoreAbout> {
+export function loadAboutPage(): Promise<StoreAbout> {
+  if (aboutCache) return Promise.resolve(aboutCache);
+  aboutFlight ??= fetchAboutPage().finally(() => {
+    aboutFlight = null;
+  });
+  return aboutFlight;
+}
+
+async function fetchAboutPage(): Promise<StoreAbout> {
   try {
     const fields = await loadMetaobject('about_page', 'about');
-    return (fields && mapAbout(fields)) || FALLBACK_ABOUT;
+    const value = (fields && mapAbout(fields)) || FALLBACK_ABOUT;
+    aboutCache = value;
+    return value;
   } catch {
-    return FALLBACK_ABOUT;
+    return aboutCache ?? FALLBACK_ABOUT;
   }
 }
 
 /** Contact page copy from the `contact_page` metaobject. */
-export async function loadContactPage(): Promise<StoreContact> {
+export function loadContactPage(): Promise<StoreContact> {
+  if (contactCache) return Promise.resolve(contactCache);
+  contactFlight ??= fetchContactPage().finally(() => {
+    contactFlight = null;
+  });
+  return contactFlight;
+}
+
+async function fetchContactPage(): Promise<StoreContact> {
   try {
     const fields = await loadMetaobject('contact_page', 'contact');
-    return (fields && mapContact(fields)) || FALLBACK_CONTACT;
+    const value = (fields && mapContact(fields)) || FALLBACK_CONTACT;
+    contactCache = value;
+    return value;
   } catch {
-    return FALLBACK_CONTACT;
+    return contactCache ?? FALLBACK_CONTACT;
   }
 }
 
