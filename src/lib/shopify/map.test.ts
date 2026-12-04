@@ -428,7 +428,7 @@ describe('shopify product mapping', () => {
     expect(product.colors.map((color) => color.name)).toEqual(['Beige']);
   });
 
-  it('uses Shopify colourway entries instead of the built-in colour map', () => {
+  it('shows only the custom garment colourways when they do not match Shopify colours', () => {
     const product = mapProduct({
       id: 'gid://shopify/Product/intuition',
       handle: 'follow-your-intuition-sweatshirt-set',
@@ -436,11 +436,24 @@ describe('shopify product mapping', () => {
       tags: [],
       availableForSale: true,
       colorMetafield: {
-        value: '["gid://shopify/Metaobject/430355087445","gid://shopify/Metaobject/430355120213","gid://shopify/Metaobject/430355152981"]',
+        references: {
+          nodes: [
+            { handle: 'pink', fields: [{ key: 'label', value: 'Pink' }, { key: 'color', value: '#F4A7C5' }] },
+            { handle: 'yellow', fields: [{ key: 'label', value: 'Yellow' }, { key: 'color', value: '#F2C94C' }] },
+          ],
+        },
       },
       colourwaysMetafield: {
         references: {
           nodes: [
+            {
+              handle: 'pink-split',
+              fields: [
+                { key: 'name', value: 'Pink' },
+                { key: 'top_colour', value: '#7FDBE8' },
+                { key: 'bottom_colour', value: '#F4A7C5' },
+              ],
+            },
             {
               handle: 'mint-pink',
               fields: [
@@ -452,17 +465,9 @@ describe('shopify product mapping', () => {
             {
               handle: 'yellow-aqua',
               fields: [
-                { key: 'name', value: 'Lemon' },
+                { key: 'name', value: 'Yellow Aqua' },
                 { key: 'top_color', value: 'F2C94C' },
                 { key: 'bottom_color', value: '#7FDBE8' },
-              ],
-            },
-            {
-              handle: 'navy',
-              fields: [
-                { key: 'label', value: 'Navy' },
-                { key: 'top_colour', value: '#282099' },
-                { key: 'bottom_colour', value: '#282099' },
               ],
             },
           ],
@@ -473,8 +478,53 @@ describe('shopify product mapping', () => {
 
     expect(product.colors).toEqual([
       { name: 'Mint Pink', hex: '#7FDBE8', stops: ['#7FDBE8', '#F4A7C5'] },
-      { name: 'Lemon', hex: '#F2C94C', stops: ['#F2C94C', '#7FDBE8'] },
-      { name: 'Navy', hex: '#282099', stops: ['#282099'] },
+      { name: 'Yellow Aqua', hex: '#F2C94C', stops: ['#F2C94C', '#7FDBE8'] },
+    ]);
+  });
+
+  it('applies a colourway to a Shopify colour on any set', () => {
+    const product = mapProduct({
+      id: 'gid://shopify/Product/bow',
+      handle: 'bow-tie-suspender-romper',
+      title: 'Bow Tie Suspender Romper',
+      tags: [],
+      availableForSale: true,
+      colorMetafield: {
+        references: {
+          nodes: [
+            { handle: 'sky-blue', fields: [{ key: 'label', value: 'Sky Blue' }, { key: 'color', value: '#9FD4F5' }] },
+            { handle: 'mauve', fields: [{ key: 'label', value: 'Mauve' }, { key: 'color', value: '#B5A09A' }] },
+          ],
+        },
+      },
+      colourwaysMetafield: {
+        references: {
+          nodes: [
+            {
+              handle: 'sky-blue',
+              fields: [
+                { key: 'name', value: 'Sky Blue' },
+                { key: 'top_colour', value: '#9FD4F5' },
+                { key: 'bottom_colour', value: '#1E3358' },
+              ],
+            },
+            {
+              handle: 'mauve',
+              fields: [
+                { key: 'name', value: 'Mauve' },
+                { key: 'top_colour', value: '#B5A09A' },
+                { key: 'bottom_colour', value: '#E6D3C0' },
+              ],
+            },
+          ],
+        },
+      },
+      variants: { nodes: [] },
+    });
+
+    expect(product.colors).toEqual([
+      { name: 'Sky Blue', hex: '#9FD4F5', stops: ['#9FD4F5', '#1E3358'] },
+      { name: 'Mauve', hex: '#B5A09A', stops: ['#B5A09A', '#E6D3C0'] },
     ]);
   });
 });

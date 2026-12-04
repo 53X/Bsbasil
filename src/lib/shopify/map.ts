@@ -219,10 +219,10 @@ const SIZE_METAOBJECT_LABELS: Record<string, string> = {
 };
 
 /**
- * Colours come from Shopify metaobject fields on the product.
- * custom.colourways holds garment colourways (name, top_colour, bottom_colour).
- * shopify.color-pattern holds the category Color entries (label, color).
- * A colour is added, renamed, recoloured, or removed by editing those entries.
+ * Shopify category Color entries (shopify.color-pattern) are the chips.
+ * A custom colourway (custom.colourways) with the same name fills in that
+ * chip's top and bottom dyes. A colourway is added as its own chip only when
+ * Shopify does not already have that colour.
  */
 const COLOURWAY_NAME_KEYS = new Set(["name", "label", "title"]);
 const COLOURWAY_TOP_KEYS = new Set(["top_colour", "top_color", "top"]);
@@ -248,22 +248,47 @@ function colourwayFromMetaobject(node: MetaobjectFieldNode): StoreColor | null {
   if (!name) return null;
   const top = colourFromField(metaobjectField(node.fields, COLOURWAY_TOP_KEYS));
   const bottom = colourFromField(metaobjectField(node.fields, COLOURWAY_BOTTOM_KEYS));
-  const solid = colourFromField(metaobjectField(node.fields, COLOURWAY_SOLID_KEYS));
   const stops = [top, bottom].filter(Boolean);
   const unique = stops.filter((stop, index) => stops.indexOf(stop) === index);
-  const colours = unique.length > 0 ? unique : solid ? [solid] : [];
-  return { name, hex: colours[0], stops: colours };
+  return { name, hex: unique[0], stops: unique };
 }
 
-function colourwayColors(
-  metafield?: {
-    references?: { nodes?: Array<MetaobjectFieldNode | null> | null } | null;
-  } | null,
+/** One chip per Shopify Color entry: its label and its single hex. */
+function shopifyColorFromMetaobject(node: MetaobjectFieldNode): StoreColor | null {
+  const name = metaobjectField(node.fields, COLOURWAY_NAME_KEYS) || node.handle?.replace(/-/g, " ") || "";
+  if (!name) return null;
+  const hex = colourFromField(metaobjectField(node.fields, COLOURWAY_SOLID_KEYS));
+  return { name, hex: hex || undefined, stops: hex ? [hex] : [] };
+}
+
+function colorsFromMetafield(
+  metafield: { references?: { nodes?: Array<MetaobjectFieldNode | null> | null } | null } | null | undefined,
+  read: (node: MetaobjectFieldNode) => StoreColor | null,
 ): StoreColor[] {
   return (metafield?.references?.nodes ?? [])
     .filter((node): node is MetaobjectFieldNode => Boolean(node))
-    .map(colourwayFromMetaobject)
+    .map(read)
     .filter((color): color is StoreColor => Boolean(color));
+}
+
+/**
+ * Shopify Color entries first. A colourway of the same name keeps that colour
+ * and uses the colourway dyes. When a product also has custom-only colourways
+ * such as "Mint Pink", the remaining ingredient colours are hidden.
+ */
+function productColors(node: RawProductNode): StoreColor[] {
+  const shopify = colorsFromMetafield(node.colorMetafield, shopifyColorFromMetaobject);
+  const custom = colorsFromMetafield(node.colourwaysMetafield, colourwayFromMetaobject);
+  const taken = new Set<string>();
+  const colors = shopify.map((color) => {
+    const match = custom.find((item) => item.name.toLowerCase() === color.name.toLowerCase());
+    if (!match) return color;
+    taken.add(match.name.toLowerCase());
+    return match.stops.length > 0 ? { name: color.name, hex: match.hex ?? color.hex, stops: match.stops } : color;
+  });
+  const extra = custom.filter((color) => !taken.has(color.name.toLowerCase()));
+  if (extra.length > 0) return extra;
+  return colors;
 }
 
 /**
@@ -611,8 +636,7 @@ export function mapProduct(node: RawProductNode): StoreProduct {
   );
   const badge = BADGES.find((name) => tags.some((tag) => tag.toLowerCase() === name.toLowerCase())) ?? "";
   const description = node.description?.trim() || htmlToText(node.descriptionHtml ?? "");
-  const colourways = colourwayColors(node.colourwaysMetafield);
-  const colors = colourways.length > 0 ? colourways : colourwayColors(node.colorMetafield);
+  const colors = productColors(node);
 
   return {
     id: node.id,
