@@ -367,7 +367,7 @@ describe('shopify product mapping', () => {
     expect(variantForSelection(product, { Color: 'Navy' })?.id).toBe('gid://shopify/ProductVariant/navy');
   });
 
-  it('reads category color metafield chips', () => {
+  it('reads category color entries from Shopify', () => {
     const product = mapProduct({
       id: 'gid://shopify/Product/bunny',
       handle: 'baby-bunny-checkered-romper-set',
@@ -376,6 +376,12 @@ describe('shopify product mapping', () => {
       availableForSale: true,
       colorMetafield: {
         value: '["gid://shopify/Metaobject/428477481045","gid://shopify/Metaobject/428477448277"]',
+        references: {
+          nodes: [
+            { handle: 'beige', fields: [{ key: 'label', value: 'Beige' }, { key: 'color', value: '#EAD8AB' }] },
+            { handle: 'navy', fields: [{ key: 'label', value: 'Navy' }, { key: 'color', value: '#282099' }] },
+          ],
+        },
       },
       variants: { nodes: [] },
     });
@@ -386,26 +392,43 @@ describe('shopify product mapping', () => {
     ]);
   });
 
-  it('splits a colourway from the top of the garment to the bottom', () => {
+  it('does not invent colours from stored ids alone', () => {
     const product = mapProduct({
-      id: 'gid://shopify/Product/bow',
-      handle: 'bow-tie-suspender-romper',
-      title: 'Bow Tie Suspender Romper',
+      id: 'gid://shopify/Product/intuition',
+      handle: 'follow-your-intuition-sweatshirt-set',
+      title: 'Follow Your Intuition Sweatshirt Set',
       tags: [],
       availableForSale: true,
       colorMetafield: {
-        value: '["gid://shopify/Metaobject/430355185749","gid://shopify/Metaobject/430357119061"]',
+        value: '["gid://shopify/Metaobject/430355087445","gid://shopify/Metaobject/430355120213"]',
       },
       variants: { nodes: [] },
     });
 
-    expect(product.colors).toEqual([
-      { name: 'Sky Blue', hex: '#9FD4F5', stops: ['#9FD4F5', '#1E3358'] },
-      { name: 'Mauve', hex: '#B5A09A', stops: ['#B5A09A', '#E6D3C0'] },
-    ]);
+    expect(product.colors).toEqual([]);
   });
 
-  it('keeps one chip per colour-block colourway', () => {
+  it('drops a colour when it is removed from the Shopify entry list', () => {
+    const product = mapProduct({
+      id: 'gid://shopify/Product/bunny',
+      handle: 'baby-bunny-checkered-romper-set',
+      title: 'Baby Bunny Checkered Romper Set',
+      tags: [],
+      availableForSale: true,
+      colorMetafield: {
+        references: {
+          nodes: [
+            { handle: 'beige', fields: [{ key: 'label', value: 'Beige' }, { key: 'color', value: '#EAD8AB' }] },
+          ],
+        },
+      },
+      variants: { nodes: [] },
+    });
+
+    expect(product.colors.map((color) => color.name)).toEqual(['Beige']);
+  });
+
+  it('uses Shopify colourway entries instead of the built-in colour map', () => {
     const product = mapProduct({
       id: 'gid://shopify/Product/intuition',
       handle: 'follow-your-intuition-sweatshirt-set',
@@ -415,11 +438,43 @@ describe('shopify product mapping', () => {
       colorMetafield: {
         value: '["gid://shopify/Metaobject/430355087445","gid://shopify/Metaobject/430355120213","gid://shopify/Metaobject/430355152981"]',
       },
+      colourwaysMetafield: {
+        references: {
+          nodes: [
+            {
+              handle: 'mint-pink',
+              fields: [
+                { key: 'name', value: 'Mint Pink' },
+                { key: 'top_colour', value: '#7FDBE8' },
+                { key: 'bottom_colour', value: '#F4A7C5' },
+              ],
+            },
+            {
+              handle: 'yellow-aqua',
+              fields: [
+                { key: 'name', value: 'Lemon' },
+                { key: 'top_color', value: 'F2C94C' },
+                { key: 'bottom_color', value: '#7FDBE8' },
+              ],
+            },
+            {
+              handle: 'navy',
+              fields: [
+                { key: 'label', value: 'Navy' },
+                { key: 'top_colour', value: '#282099' },
+                { key: 'bottom_colour', value: '#282099' },
+              ],
+            },
+          ],
+        },
+      },
       variants: { nodes: [] },
     });
 
-    expect(product.colors.map((color) => color.name)).toEqual(['Mint Pink', 'Yellow Aqua']);
-    expect(product.colors[0]?.stops).toEqual(['#7FDBE8', '#F4A7C5']);
-    expect(product.colors[1]?.stops).toEqual(['#F2C94C', '#7FDBE8']);
+    expect(product.colors).toEqual([
+      { name: 'Mint Pink', hex: '#7FDBE8', stops: ['#7FDBE8', '#F4A7C5'] },
+      { name: 'Lemon', hex: '#F2C94C', stops: ['#F2C94C', '#7FDBE8'] },
+      { name: 'Navy', hex: '#282099', stops: ['#282099'] },
+    ]);
   });
 });

@@ -13,19 +13,6 @@ import StoreImage from '@/components/StoreImage';
 import NotifyMe from '@/components/NotifyMe';
 import type { StoreColor, StoreMedia, StoreProduct, StoreCatalog } from '@/lib/shopify/types';
 
-const COLOR_DOTS: Record<string, string> = {
-  pink: '#e7a0b4',
-  'mint green': '#9ec9ae',
-  green: '#6a9a3a',
-  yellow: '#e6c15a',
-  navy: '#1e3a5f',
-  beige: '#e6d3b3',
-  white: '#f4f4f4',
-  black: '#222222',
-  red: '#c4473a',
-  blue: '#3d6ea8',
-};
-
 function isColorOption(name: string): boolean {
   return /colou?r/i.test(name);
 }
@@ -90,7 +77,7 @@ function ColorChoices({
           )?.image;
           const swatch = option.swatches?.find((item) => item.name === value);
           const mapped = product.colors.find((color) => color.name.toLowerCase() === value.trim().toLowerCase());
-          const fill = mapped ? swatchBackground(mapped) : swatch?.swatchColor || COLOR_DOTS[value.trim().toLowerCase()];
+          const fill = mapped ? swatchBackground(mapped) : swatch?.swatchColor;
           return (
             <button
               key={value}

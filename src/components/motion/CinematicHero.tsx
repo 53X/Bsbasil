@@ -107,7 +107,9 @@ function poseUnwrapped(index: number) {
 }
 
 /**
- * Sticky hero. The cube loops: rompers follows party wear in both directions.
+ * Sticky hero. One forward pass turns every face and lands back on rompers.
+ * The next move down the cube, or beside it, scrolls the page. Coming back
+ * to the top arms that same pass again.
  */
 export default function CinematicHero({ eyebrow }: { eyebrow: string }) {
   const rootRef = useRef<HTMLElement>(null);
@@ -144,6 +146,9 @@ export default function CinematicHero({ eyebrow }: { eyebrow: string }) {
         const control = root.querySelector('[data-cube-control]');
         let settled = 0;
         let pending = 0;
+        let releaseAt = COUNT;
+        let departed = false;
+        let scrollLinked = false;
         let lastScroll = window.scrollY;
         let ignoreScrollUntil = 0;
 
@@ -190,11 +195,48 @@ export default function CinematicHero({ eyebrow }: { eyebrow: string }) {
         };
 
         const goTo = (next: number) => {
+          if (next > releaseAt) next = releaseAt;
+          if (scrollLinked && next < releaseAt - COUNT) next = releaseAt - COUNT;
           if (next > 60 || next < -60) next = wrapFace(next);
           settled = next;
           pending = 0;
           showFace(wrapFace(next));
           paintRig(next, true);
+          syncRelease();
+        };
+
+        const syncRelease = () => {
+          if (!(control instanceof HTMLElement)) return;
+          if (settled >= releaseAt - 0.001) control.dataset.cubeRelease = '1';
+          else delete control.dataset.cubeRelease;
+        };
+
+        const armPlay = () => {
+          const face = wrapFace(settled);
+          settled = face;
+          pending = 0;
+          releaseAt = face + COUNT;
+          showFace(face);
+          paintRig(face, false);
+          syncRelease();
+        };
+
+        const noteDeparture = (y: number) => {
+          if (y > Math.max(360, root.offsetHeight * 0.55)) departed = true;
+          if (departed && y < 12) {
+            departed = false;
+            armPlay();
+          }
+        };
+
+        const heldForward = (delta: number) => delta > 0 && settled >= releaseAt - 0.001;
+
+        const scrollAway = (delta: number, source: 'pointer' | 'wheel') => {
+          if (pageBlocked(delta)) return;
+          const span = Math.max(160, control instanceof HTMLElement ? control.clientHeight : 180);
+          const gain = source === 'wheel' ? 1 : Math.max(2, window.innerHeight / span);
+          ignoreScrollUntil = performance.now() + 480;
+          scrollPageBy(delta * gain);
         };
 
         const commit = () => {
@@ -225,11 +267,16 @@ export default function CinematicHero({ eyebrow }: { eyebrow: string }) {
           const y = window.scrollY;
           const dy = y - lastScroll;
           lastScroll = y;
+          noteDeparture(y);
           if (!scrollDrivesCube()) return;
           if (performance.now() < ignoreScrollUntil) return;
           if (!heroVisible()) return;
           if (Math.abs(dy) < 6) return;
+          if (dy > 0 && settled >= releaseAt - 0.001) return;
+          if (dy < 0 && settled <= releaseAt - COUNT + 0.001) return;
+          scrollLinked = true;
           feed(dy / unit());
+          scrollLinked = false;
         };
 
         if (rig instanceof HTMLElement) {
@@ -241,17 +288,24 @@ export default function CinematicHero({ eyebrow }: { eyebrow: string }) {
         const onWheel = (event: WheelEvent) => {
           if (!scrollDrivesCube()) return;
           if (event.target instanceof Element && event.target.closest('[data-cube-control]')) return;
-          const delta = event.deltaY + event.deltaX;
+          const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
           if (!delta || !heroVisible() || !pageBlocked(delta)) return;
+          if (delta > 0 && settled >= releaseAt - 0.001) return;
           event.preventDefault();
+          scrollLinked = true;
           feed(delta / unit());
           commit();
+          scrollLinked = false;
         };
 
         if (control instanceof HTMLElement) {
           unbindScrub = bindCubeSteer(
             control,
-            (delta) => {
+            (delta, source) => {
+              if (heldForward(delta)) {
+                scrollAway(delta, source);
+                return;
+              }
               ignoreScrollUntil = performance.now() + 480;
               feed(delta / Math.max(140, control.clientWidth * 0.55));
               if (!pageBlocked(delta)) scrollPageBy(delta);

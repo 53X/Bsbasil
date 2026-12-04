@@ -85,3 +85,4 @@ pids
 .airo/qa-runs/
 .airo/qa-report.json
 .airo/security-report.json
+.cursor/mcp.json

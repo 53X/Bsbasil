@@ -1,5 +1,5 @@
 import { Helmet } from '@dr.pogodin/react-helmet';
-import { useEffect, type ReactElement } from 'react';
+import { Suspense, useEffect, type ReactElement } from 'react';
 import { ScrollRestoration } from 'react-router';
 
 import HomepageSameAsJsonLd from '@/components/HomepageSameAsJsonLd';
@@ -11,6 +11,8 @@ import Website from '@/layouts/Website';
 import { AuthProvider } from '@/contexts/auth-context';
 import { CartProvider } from '@/contexts/cart-context';
 import { whenAwake } from '@/lib/page-scroll';
+import { warmLinkIntent, warmRoutes } from '@/lib/warm-routes';
+import Spinner from '@/components/Spinner';
 
 interface RootLayoutProps {
   children: ReactElement;
@@ -18,17 +20,19 @@ interface RootLayoutProps {
 
 export default function RootLayout({ children }: RootLayoutProps) {
   useEffect(() => {
-    // Load the next pages after a real visit, not during the first paint.
-    // A timed prefetch was competing with the hero image in lab tests.
-    const run = () => {
-      void import('@/pages/catalog');
-      void import('@/pages/product');
-      void import('@/pages/about');
-      void import('@/pages/contact');
-      void import('@/pages/lookbook');
-      void import('@/pages/cart');
+    // A finger or pointer starts the next page before the click. A timed
+    // prefetch during first paint was competing with the hero image.
+    const options = { capture: true, passive: true } as const;
+    window.addEventListener('touchstart', warmLinkIntent, options);
+    window.addEventListener('pointerdown', warmLinkIntent, options);
+    window.addEventListener('mouseover', warmLinkIntent, options);
+    const cancelAwake = whenAwake(warmRoutes);
+    return () => {
+      cancelAwake();
+      window.removeEventListener('touchstart', warmLinkIntent, options);
+      window.removeEventListener('pointerdown', warmLinkIntent, options);
+      window.removeEventListener('mouseover', warmLinkIntent, options);
     };
-    return whenAwake(run);
   }, []);
 
   return (
@@ -57,7 +61,9 @@ export default function RootLayout({ children }: RootLayoutProps) {
           <>
             <Header />
             <div id="content" className="min-w-0 flex-1 overflow-x-clip">
-              {children}
+              <Suspense fallback={<div className="flex justify-center py-24"><Spinner /></div>}>
+                {children}
+              </Suspense>
             </div>
             <Footer />
           </>

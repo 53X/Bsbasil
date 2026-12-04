@@ -72,7 +72,7 @@ export interface StoreProduct {
   media: StoreMedia[];
   options: StoreOption[];
   variants: StoreVariant[];
-  /** Colours from the Shopify category metafield (shopify.color-pattern). */
+  /** Colour chips from the product's Shopify colour entries. */
   colors: StoreColor[];
 }
 

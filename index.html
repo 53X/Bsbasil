@@ -12,16 +12,6 @@
           }
         } catch (e) {}
         if (location.pathname !== '/') document.documentElement.classList.add('skip-boot');
-        if (location.pathname === '/') {
-          var hero = document.createElement('link');
-          hero.rel = 'preload';
-          hero.as = 'image';
-          hero.href = '/hero-cube/romper-520.webp';
-          hero.setAttribute('imagesrcset', '/hero-cube/romper-400.webp 400w, /hero-cube/romper-440.webp 440w, /hero-cube/romper-520.webp 520w, /hero-cube/romper.webp 800w');
-          hero.setAttribute('imagesizes', '(min-width: 1024px) 384px, 280px');
-          hero.setAttribute('fetchpriority', 'high');
-          document.head.appendChild(hero);
-        }
       })();
     </script>
     <meta name="referrer" content="same-origin" />
@@ -29,8 +19,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google-site-verification" content="EPnSQcE_GnvhBqH5IdMfdEEyJAeywleg2h69eZgeOQk">
     <link rel="preconnect" href="https://cdn.shopify.com" crossorigin />
-    <link rel="preload" href="/fonts/oswald-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/Brimula.woff2" as="font" type="font/woff2" crossorigin />
     <style>
       html, body { margin: 0; background: hsl(42 38% 96%); }
       @font-face {
@@ -94,7 +82,7 @@
       }
       #boot.is-leave {
         pointer-events: none;
-        animation: boot-lift 0.28s ease forwards;
+        animation: boot-lift 0.16s ease forwards;
       }
       @keyframes boot-rise {
         from { transform: translate3d(0, 0.6rem, 0); }
@@ -140,6 +128,8 @@
       }
     </style>
     <!--app-head-->
+    <link rel="preload" href="/fonts/oswald-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/Brimula.woff2" as="font" type="font/woff2" crossorigin />
     <script src="/airo-video-slots.js" defer></script>
     <script src="/airo-logo-orientation.js" defer></script>
   </head>
@@ -177,14 +167,17 @@
             return;
           }
           armed = true;
-          var wait = Math.max(0, 520 - (performance.now() - started));
+          var wait = Math.max(0, 320 - (performance.now() - started));
           setTimeout(function () {
             boot.classList.add('is-leave');
-            setTimeout(function () { boot.remove(); }, 320);
+            setTimeout(function () { boot.remove(); }, 180);
           }, wait);
         }
-        window.addEventListener('bs-boot-ready', leave, { once: true });
-        setTimeout(leave, 3200);
+        leave();
+        setTimeout(function () {
+          document.documentElement.classList.add('css-ready');
+          leave();
+        }, 1600);
         boot.addEventListener('animationend', function (event) {
           if (event.animationName === 'boot-lift') boot.remove();
         });
