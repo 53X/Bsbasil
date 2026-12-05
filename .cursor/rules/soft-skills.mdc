@@ -1,0 +1,17 @@
+---
+description: Soft Skills from Agentomatic, available for this Bsbasil project
+globs:
+alwaysApply: false
+---
+
+# Soft Skills
+
+Project skills live under `.cursor/skills/Soft Skills/`.
+
+When a task needs a visual map, architecture diagram, how-it-works page, animated flow, or non-technical explainer, read and follow:
+
+`.cursor/skills/Soft Skills/visual-explainer/SKILL.md`
+
+Other Soft Skills (caveman, understand-*, archify, lean-build, and the rest) are available when the task matches their descriptions. Prefer the project’s Soft Skills copy over a global install when both exist.
+
+For client package materials under `client-guides/`, use Craftvanta branding from craftvanta.in: paper `#F4F0EA`, ink `#111111`, yellow `#FFE135`, bold Outfit + DM Sans, hard black borders with offset shadows, palette accents, short sentences, wide empty space. Do not use Bsbasil green.
