@@ -1,4 +1,4 @@
-"""Craftvanta client guides. Neo paper, ink, yellow — same system as craftvanta.in."""
+"""Craftvanta client guides — real Shopify admin screenshots, simple steps."""
 
 from pathlib import Path
 
@@ -10,6 +10,7 @@ from reportlab.pdfgen import canvas
 
 ROOT = Path(__file__).resolve().parent
 FONT_DIR = ROOT / "fonts"
+SHOTS = ROOT / "shots"
 LOGO = ROOT / "craftvanta-logo.png"
 
 pdfmetrics.registerFont(TTFont("Display", str(FONT_DIR / "Outfit-Black-Static.ttf")))
@@ -17,21 +18,37 @@ pdfmetrics.registerFont(TTFont("Sans", str(FONT_DIR / "DMSans-Medium.ttf")))
 pdfmetrics.registerFont(TTFont("SansBold", str(FONT_DIR / "DMSans-Bold.ttf")))
 
 W, H = A4
-ML = 56
-MR = 56
-PAPER = "#F4F0EA"
-INK = "#111111"
-MUTED = "#3F3F3F"
-YELLOW = "#FFE135"
-PINK = "#FF3D82"
-BLUE = "#2563EB"
-GREEN = "#22C55E"
-ORANGE = "#FF6B2B"
-VIOLET = "#7C3AED"
-CYAN = "#06B6D4"
-WHITE = "#FFFFFF"
-FOOT = 64
-ACCENTS = [YELLOW, PINK, BLUE, GREEN, ORANGE, VIOLET, CYAN]
+ML, MR = 52, 52
+PAPER, INK, MUTED = "#F4F0EA", "#111111", "#3F3F3F"
+YELLOW, WHITE = "#FFE135", "#FFFFFF"
+ACCENTS = ["#FFE135", "#FF3D82", "#2563EB", "#22C55E", "#FF6B2B", "#7C3AED", "#06B6D4"]
+FOOT = 56
+CONTENT_W = W - ML - MR
+
+# Real Shopify admin captures (from earlier guide versions + Chrome captures)
+SHOT = {
+    "products": "Update-a-product_p2_0.png",
+    "product-edit": "Update-a-product_p3_0.png",
+    "price-stock": "Update-a-product_p4_0.png",
+    "category-metafields": "Update-a-product_p5_1.png",
+    "metaobjects": "metaobjects-colourway.png",
+    "metaobjects-alt": "Update-a-product_p5_0.png",
+    "colourway-add": "Update-a-product_p6_0.png",
+    "product-colourways": "product-colourways.png",
+    "labels": "Update-a-product_p6_1.png",
+    "content-metaobjects": "Update-website-content_p2_0.png",
+    "about": "Update-website-content_p3_0.png",
+    "about-fields": "Update-website-content_p3_1.png",
+    "contact": "Update-website-content_p4_0.png",
+    "bestsellers": "Update-website-content_p5_0.png",
+    "homepage-promo": "Update-website-content_p6_0.png",
+    "shop-lines": "Update-website-content_p7_0.png",
+    "shop-settings": "Update-website-content_p8_0.png",
+    "discount-create": "Run-a-discount_p2_0.png",
+    "discount-home": "Run-a-discount_p3_0.png",
+    "discount-home-b": "Run-a-discount_p3_1.png",
+    "discount-see": "Run-a-discount_p4_0.png",
+}
 
 
 def rgb(value):
@@ -71,35 +88,30 @@ class Guide:
         self.canvas.rect(0, 0, W, H, fill=1, stroke=0)
         if dots:
             self.canvas.setFillColorRGB(*rgb(INK))
-            step = 18
-            for x in range(int(ML / 2), int(W - MR / 2), step):
-                for y in range(int(FOOT), int(H - 40), step):
+            for x in range(int(ML / 2), int(W - MR / 2), 18):
+                for y in range(int(FOOT), int(H - 40), 18):
                     self.canvas.circle(x, y, 0.7, fill=1, stroke=0)
 
-    def _palette(self, y=28):
-        strip = W - ML - MR
-        piece = strip / len(ACCENTS)
-        for index, color in enumerate(ACCENTS):
+    def _palette(self, y=16):
+        piece = CONTENT_W / len(ACCENTS)
+        for i, color in enumerate(ACCENTS):
             self.canvas.setFillColorRGB(*rgb(color))
-            self.canvas.rect(ML + index * piece, y, piece + 0.4, 5, fill=1, stroke=0)
+            self.canvas.rect(ML + i * piece, y, piece + 0.4, 5, fill=1, stroke=0)
 
-    def _neo(self, x, y, w, h, fill=WHITE, shadow=6):
+    def _neo(self, x, y, w, h, fill=WHITE, shadow=5):
         self.canvas.setFillColorRGB(*rgb(INK))
         self.canvas.rect(x + shadow, y - shadow, w, h, fill=1, stroke=0)
         self.canvas.setFillColorRGB(*rgb(fill))
         self.canvas.setStrokeColorRGB(*rgb(INK))
-        self.canvas.setLineWidth(2.4)
+        self.canvas.setLineWidth(2.2)
         self.canvas.rect(x, y, w, h, fill=1, stroke=1)
-
-    def _color(self, value):
-        self.canvas.setFillColorRGB(*rgb(value))
 
     def _text(self, value, x, y, font, size, color):
         self.canvas.setFont(font, size)
-        self._color(color)
+        self.canvas.setFillColorRGB(*rgb(color))
         self.canvas.drawString(x, y, value)
 
-    def _marker(self, text, x, y, size=48):
+    def _marker(self, text, x, y, size=28):
         width = pdfmetrics.stringWidth(text, "Display", size)
         self.canvas.setFillColorRGB(*rgb(YELLOW))
         self.canvas.rect(x - 4, y - 4, width + 10, size * 0.34, fill=1, stroke=0)
@@ -109,26 +121,13 @@ class Guide:
         self._fill(dots=True)
         if LOGO.exists():
             self._neo(ML, H - 118, 54, 54, fill=WHITE, shadow=4)
-            self.canvas.drawImage(
-                ImageReader(str(LOGO)),
-                ML + 5,
-                H - 113,
-                width=44,
-                height=44,
-                mask="auto",
-            )
+            self.canvas.drawImage(ImageReader(str(LOGO)), ML + 5, H - 113, 44, 44, mask="auto")
             self._text("CRAFTVANTA", ML + 72, H - 78, "Display", 16, INK)
             self._text("Creative studio  ·  Bengaluru", ML + 72, H - 98, "Sans", 10, MUTED)
-        else:
-            self._text("CRAFTVANTA", ML, H - 78, "Display", 16, INK)
-            self._text("Creative studio  ·  Bengaluru", ML, H - 98, "Sans", 10, MUTED)
-
-        badge_w, badge_h = 78, 54
-        self._neo(W - MR - badge_w, H - 250, badge_w, badge_h, fill=YELLOW, shadow=5)
+        self._neo(W - MR - 78, H - 250, 78, 54, fill=YELLOW, shadow=5)
         self.canvas.setFont("Display", 28)
-        self._color(INK)
-        self.canvas.drawCentredString(W - MR - badge_w / 2, H - 222, self.code)
-
+        self.canvas.setFillColorRGB(*rgb(INK))
+        self.canvas.drawCentredString(W - MR - 39, H - 222, self.code)
         self._text(kicker.upper(), ML, H - 300, "Sans", 11, MUTED)
         y = H - 360
         for line, marked in title:
@@ -137,113 +136,134 @@ class Guide:
             else:
                 self._text(line, ML, y, "Display", 46, INK)
             y -= 58
-
-        y -= 10
-        for line in wrap(deck, "Sans", 12, 300):
+        y -= 16
+        for line in wrap(deck, "Sans", 12, 320):
             self._text(line, ML, y, "Sans", 12, MUTED)
             y -= 18
-
-        chip_y = 110
-        for index, line in enumerate(close):
-            color = ACCENTS[index % len(ACCENTS)]
-            self.canvas.setFillColorRGB(*rgb(color))
+        chip_y = 128
+        for i, line in enumerate(close):
+            self.canvas.setFillColorRGB(*rgb(ACCENTS[i % len(ACCENTS)]))
             self.canvas.setStrokeColorRGB(*rgb(INK))
             self.canvas.setLineWidth(2)
             self.canvas.rect(ML, chip_y - 2, 14, 14, fill=1, stroke=1)
             self._text(line, ML + 26, chip_y, "Sans", 12, INK)
-            chip_y -= 26
-
+            chip_y -= 28
         self._palette(36)
         self.canvas.showPage()
         self.page += 1
 
-    def open(self, kicker, title):
+    def chrome(self):
         self._fill()
-        self._text("CRAFTVANTA", ML, H - 42, "Display", 11, INK)
+        self._text("CRAFTVANTA", ML, H - 38, "Display", 11, INK)
         self.canvas.setFont("Sans", 9)
-        self._color(MUTED)
-        self.canvas.drawRightString(W - MR, H - 42, f"{self.code}  ·  {self.section}")
+        self.canvas.setFillColorRGB(*rgb(MUTED))
+        self.canvas.drawRightString(W - MR, H - 38, f"{self.code}  ·  {self.section}")
         self.canvas.setStrokeColorRGB(*rgb(INK))
-        self.canvas.setLineWidth(2.2)
-        self.canvas.line(ML, H - 56, W - MR, H - 56)
-        self.canvas.line(ML, FOOT - 10, W - MR, FOOT - 10)
-        self._palette(18)
-        self._text("craftvanta.in", ML, 40, "Sans", 8, MUTED)
+        self.canvas.setLineWidth(2)
+        self.canvas.line(ML, H - 50, W - MR, H - 50)
+        self.canvas.line(ML, FOOT - 8, W - MR, FOOT - 8)
+        self._palette(16)
+        self._text("craftvanta.in", ML, 36, "Sans", 8, MUTED)
         self.canvas.setFont("Display", 12)
-        self._color(INK)
-        self.canvas.drawRightString(W - MR, 38, f"{self.page + 1:02d}")
+        self.canvas.setFillColorRGB(*rgb(INK))
+        self.canvas.drawRightString(W - MR, 34, f"{self.page + 1:02d}")
 
-        self._text(kicker.upper(), ML, H - 100, "Sans", 10, MUTED)
-        self._marker(title, ML, H - 142, 30)
-        self.y = H - 188
+    def open(self, kicker, title):
+        self.chrome()
+        self._text(kicker.upper(), ML, H - 88, "Sans", 10, MUTED)
+        self._marker(title, ML, H - 126, 28)
+        self.y = H - 172
+
+    def need(self, height):
+        if self.y - height < FOOT + 18:
+            self.close_page()
+            self.chrome()
+            self.y = H - 78
 
     def lede(self, text):
-        for line in wrap(text, "Sans", 12, W - ML - MR):
-            self._text(line, ML, self.y, "Sans", 12, MUTED)
-            self.y -= 17
-        self.y -= 18
+        for line in wrap(text, "Sans", 11.5, CONTENT_W):
+            self.need(18)
+            self._text(line, ML, self.y, "Sans", 11.5, MUTED)
+            self.y -= 16
+        self.y -= 16
 
     def steps(self, items):
         for index, (title, note) in enumerate(items, start=1):
-            accent = ACCENTS[(index - 1) % len(ACCENTS)]
-            self.canvas.setFillColorRGB(*rgb(accent))
+            note_lines = wrap(note, "Sans", 10.5, CONTENT_W - 42) if note else []
+            self.need(36 + len(note_lines) * 14)
+            self.canvas.setFillColorRGB(*rgb(ACCENTS[(index - 1) % len(ACCENTS)]))
             self.canvas.setStrokeColorRGB(*rgb(INK))
             self.canvas.setLineWidth(2)
             self.canvas.rect(ML, self.y - 4, 28, 22, fill=1, stroke=1)
             self.canvas.setFont("Display", 10)
-            self._color(INK)
+            self.canvas.setFillColorRGB(*rgb(INK))
             self.canvas.drawCentredString(ML + 14, self.y + 2, f"{index:02d}")
             self._text(title, ML + 42, self.y, "Display", 13, INK)
-            self.y -= 18
-            if note:
-                for line in wrap(note, "Sans", 10.5, W - MR - ML - 42):
-                    self._text(line, ML + 42, self.y, "Sans", 10.5, MUTED)
-                    self.y -= 15
+            self.y -= 17
+            for line in note_lines:
+                self._text(line, ML + 42, self.y, "Sans", 10.5, MUTED)
+                self.y -= 14
             self.y -= 16
-            if self.y < FOOT + 16:
-                raise RuntimeError(f"Steps overflow on {self.path.name} page {self.page + 1}")
 
     def rows(self, items):
-        left_width = 150
-        right_x = ML + 176
-        right_width = W - MR - right_x
+        left_w, right_x = 150, ML + 170
+        right_w = W - MR - right_x
         for index, (field, detail) in enumerate(items):
-            left = wrap(field, "Display", 11, left_width)
-            right = wrap(detail, "Sans", 10.5, right_width)
-            height = max(len(left), len(right))
-            left_y = self.y
+            left = wrap(field, "Display", 11, left_w)
+            right = wrap(detail, "Sans", 10.5, right_w)
+            self.need(max(len(left), len(right)) * 14 + 18)
+            ly = ry = self.y
             self.canvas.setFont("Display", 11)
-            self._color(INK)
+            self.canvas.setFillColorRGB(*rgb(INK))
             for line in left:
-                self.canvas.drawString(ML, left_y, line)
-                left_y -= 14
-            right_y = self.y
+                self.canvas.drawString(ML, ly, line)
+                ly -= 14
             self.canvas.setFont("Sans", 10.5)
-            self._color(MUTED)
+            self.canvas.setFillColorRGB(*rgb(MUTED))
             for line in right:
-                self.canvas.drawString(right_x, right_y, line)
-                right_y -= 14
-            self.y -= height * 14 + 10
+                self.canvas.drawString(right_x, ry, line)
+                ry -= 14
+            self.y -= max(len(left), len(right)) * 14 + 6
             self.canvas.setStrokeColorRGB(*rgb(INK))
-            self.canvas.setLineWidth(1.4)
-            self.canvas.line(ML, self.y + 3, W - MR, self.y + 3)
-            accent = ACCENTS[index % len(ACCENTS)]
-            self.canvas.setFillColorRGB(*rgb(accent))
-            self.canvas.rect(ML, self.y + 2, 18, 3, fill=1, stroke=0)
+            self.canvas.setLineWidth(1.2)
+            self.canvas.line(ML, self.y + 2, W - MR, self.y + 2)
+            self.canvas.setFillColorRGB(*rgb(ACCENTS[index % len(ACCENTS)]))
+            self.canvas.rect(ML, self.y + 1, 16, 3, fill=1, stroke=0)
             self.y -= 16
-            if self.y < FOOT + 16:
-                raise RuntimeError(f"Rows overflow on {self.path.name} page {self.page + 1}")
 
     def note(self, text):
-        self.y -= 10
-        lines = wrap(text, "Sans", 11, W - ML - MR - 28)
-        box_h = 18 + len(lines) * 15
-        self._neo(ML, self.y - box_h + 14, W - ML - MR, box_h, fill=YELLOW, shadow=4)
-        text_y = self.y - 4
+        lines = wrap(text, "Sans", 10.5, CONTENT_W - 28)
+        box_h = 16 + len(lines) * 14
+        self.need(box_h + 14)
+        self.y -= 4
+        self._neo(ML, self.y - box_h + 12, CONTENT_W, box_h, fill=YELLOW, shadow=4)
+        ty = self.y - 4
         for line in lines:
-            self._text(line, ML + 14, text_y, "Sans", 11, INK)
-            text_y -= 15
-        self.y -= box_h + 12
+            self._text(line, ML + 14, ty, "Sans", 10.5, INK)
+            ty -= 14
+        self.y -= box_h + 18
+
+    def shot(self, key, caption=None, max_h=210):
+        name = SHOT.get(key, key)
+        path = SHOTS / name
+        if not path.exists():
+            return
+        img = ImageReader(str(path))
+        iw, ih = img.getSize()
+        scale = min(CONTENT_W / iw, max_h / ih)
+        dw, dh = iw * scale, ih * scale
+        self.need(dh + 28)
+        if caption:
+            self._text(caption, ML, self.y, "Sans", 9, MUTED)
+            self.y -= 18
+        x = ML + (CONTENT_W - dw) / 2
+        self.canvas.setFillColorRGB(*rgb(INK))
+        self.canvas.rect(x + 4, self.y - dh - 4, dw, dh, fill=1, stroke=0)
+        self.canvas.drawImage(img, x, self.y - dh, width=dw, height=dh, preserveAspectRatio=True, mask="auto")
+        self.canvas.setStrokeColorRGB(*rgb(INK))
+        self.canvas.setLineWidth(2)
+        self.canvas.rect(x, self.y - dh, dw, dh, fill=0, stroke=1)
+        self.y -= dh + 20
 
     def close_page(self):
         self.canvas.showPage()
@@ -253,445 +273,429 @@ class Guide:
         self.canvas.save()
 
 
+def _box(g, x, y, w, h, title, sub, key=False, sub2=None):
+    g._neo(x, y, w, h, fill=YELLOW if key else WHITE, shadow=4)
+    if sub2:
+        mid = y + h / 2
+        g._text(title, x + 12, mid + 14, "Display", 12, INK)
+        g._text(sub, x + 12, mid - 2, "Sans", 9, MUTED)
+        g._text(sub2, x + 12, mid - 16, "Sans", 8, MUTED)
+    else:
+        # Vertically balanced for tall flow cards
+        g._text(title, x + 12, y + h / 2 + 6, "Display", 13, INK)
+        g._text(sub, x + 12, y + h / 2 - 12, "Sans", 10, MUTED)
+
+
+def _arrow_down(g, x, y_top, y_bot):
+    c = g.canvas
+    c.setStrokeColorRGB(*rgb(INK))
+    c.setFillColorRGB(*rgb(INK))
+    c.setLineWidth(2.2)
+    tip = y_bot + 6
+    c.line(x, y_top - 2, x, tip + 10)
+    path = c.beginPath()
+    path.moveTo(x, tip)
+    path.lineTo(x - 6, tip + 10)
+    path.lineTo(x + 6, tip + 10)
+    path.close()
+    c.drawPath(path, fill=1, stroke=0)
+
+
+def _flow_chain(g, cards, fh=None, gap_v=None):
+    """Vertical neo cards with down arrows. Fits the current page — no page break."""
+    n = len(cards)
+    floor = FOOT + 28
+    available = max(g.y - floor, 280)
+    gap_v = gap_v if gap_v is not None else 32
+    fh = fh if fh is not None else max(56, int((available - (n - 1) * gap_v) / n))
+    # Cap so title + chain stay on this page
+    while n * fh + (n - 1) * gap_v > available and fh > 52:
+        fh -= 2
+    while n * fh + (n - 1) * gap_v > available and gap_v > 22:
+        gap_v -= 2
+    # Spend leftover into gaps so the band feels full
+    used = n * fh + (n - 1) * gap_v
+    if used < available - 16 and n > 1:
+        gap_v += (available - 16 - used) // (n - 1)
+    fw = CONTENT_W
+    y = g.y - fh
+    xs = ML + fw / 2
+    bottoms = []
+    tops = []
+    for title, sub, key in cards:
+        tops.append(y + fh)
+        bottoms.append(y)
+        _box(g, ML, y, fw, fh, title, sub, key=key)
+        y -= gap_v + fh
+    for i in range(n - 1):
+        _arrow_down(g, xs, bottoms[i], tops[i + 1])
+    g.y = bottoms[-1] - 8
+
+
 def product_guide():
-    guide = Guide(ROOT / "Craftvanta-Bsbasil-Update-a-product.pdf", "01", "Products")
-    guide.cover(
+    g = Guide(ROOT / "Craftvanta-Bsbasil-Update-a-product.pdf", "01", "Products")
+    g.cover(
         "Products",
         [("Update", False), ("a product", True)],
-        "Name, photos, price, sizes, colours, and labels.",
-        ["Save.", "Wait one minute.", "Refresh the website."],
+        "Shopify admin. Save. Wait one minute. Refresh the site.",
+        ["Open Products.", "Edit. Save.", "Custom colours covered."],
     )
-    guide.open("Open", "The product")
-    guide.steps(
-        [
-            ("Products", "Left menu in Shopify admin."),
-            ("Open the name", "Add product, for a new one."),
-            ("Status", "Active. A draft stays off the site."),
-            ("Publishing", "The same channel as the other products."),
-            ("Save", "Again after every change on the page."),
-        ]
-    )
-    guide.close_page()
 
-    guide.open("Words", "Name and photos")
-    guide.rows(
+    g.open("Open", "The product")
+    g.lede("Sign in to the Bsbasil Shopify admin.")
+    g.steps(
         [
-            ("Title", "The name on the catalog card and the product page."),
-            ("Description", "Under the name. The first sentence stands alone. Each new line becomes a point."),
-            ("Media", "The first photo is the card. The rest appear on the product page."),
-            ("Alt text", "A short description on each photo."),
-            ("Video", "A file in Media plays on the product page."),
+            ("Products", "Left menu."),
+            ("Open a name", "Or Add product."),
+            ("Status = Active", "Draft stays off the site."),
+            ("Save", "Top right. After every change."),
         ]
     )
-    guide.note("Use the same clear, simple photographs as the rest of the shop.")
-    guide.close_page()
+    g.shot("products", "Shopify admin → Products", max_h=220)
+    g.close_page()
 
-    guide.open("Price", "What they pay")
-    guide.steps(
+    g.open("Edit", "Name and photos")
+    g.shot("product-edit", "Title, description, media, Active", max_h=220)
+    g.rows(
         [
-            ("Price", "On every variant. The site shows the first variant that has one."),
-            ("Compare-at", "Only for a sale, and only when it is higher than Price."),
-            ("Inventory", "None left cannot be chosen. Sold out stays visible."),
-            ("Save", "Prices refresh within about a minute."),
+            ("Description", "First sentence stands alone. New lines = points."),
+            ("Media", "First photo = catalog card."),
+            ("Alt text", "Short line on each photo."),
         ]
     )
-    guide.note("Sold out shows Notify me. That waitlist lives in Supabase. When stock returns, email goes out.")
-    guide.close_page()
+    g.close_page()
 
-    guide.open("Fit", "Sizes and colours")
-    guide.rows(
+    g.open("Price", "Price and stock")
+    g.steps(
         [
-            ("Variants", "Name the options Size and Color. Each pair has its own price, photo, and quantity."),
-            ("Category · Size", "This fills Shop by age. If it is set, age tags are ignored."),
-            ("Age tags", "Only if Size is empty.\n0-3M, 3-6M, 6-12M, 12-18M, 18-24M, 24-30M, 30-36M."),
-            ("Category · Color", "The colour chips."),
-            ("Variant photo", "The photograph for that colour."),
+            ("Price", "What they pay. Per variant."),
+            ("Compare-at", "Sale only. Must be higher than Price."),
+            ("Inventory", "Quantity you can sell."),
+            ("Save", "Live in about a minute."),
         ]
     )
-    guide.note("24-36M covers 24–30 and 30–36. In Size, 6–9 and 9–12 count as 6–12.")
-    guide.close_page()
+    g.shot("price-stock", "Price, Compare-at, Inventory", max_h=220)
+    g.note("Clear Compare-at when the sale ends. Sold out shows Notify me.")
+    g.close_page()
 
-    guide.open("Colour", "A colour of your own")
-    guide.lede("A single colour uses Category Color. A split dye, or a name Shopify does not have, uses Colourway.")
-    guide.steps(
+    g.open("Fit", "Sizes and colours")
+    g.lede("Variants = what they buy. Category Size and Color = filters and chips.")
+    g.rows(
         [
-            ("Content, then Metaobjects", "Open Colourway."),
-            ("Add entry", "Name, Top colour, Bottom colour. Then save."),
-            ("Open the product", "Product metafields, then Colourways."),
-            ("Select the entry", "Save the product."),
+            ("Variants", "Options named Size and Color."),
+            ("Category · Size", "Fills Shop by age."),
+            ("Category · Color", "Solid colour chips."),
         ]
     )
-    guide.rows(
-        [
-            ("Same name as Color", "The chip keeps that name. The two colours fill it."),
-            ("A new name", "Only the custom colourways show. The other colours hide."),
-        ]
-    )
-    guide.note("Example. Top #7FDBE8. Bottom #F4A7C5.")
-    guide.close_page()
+    g.shot("category-metafields", "Category metafields — Size and Color", max_h=220)
+    g.close_page()
 
-    guide.open("Place", "Where it sits")
-    guide.rows(
+    g.open("Colour", "Add a custom colour")
+    g.lede("Colourway for a split dye, or a name Shopify Color does not have.")
+    g.steps(
         [
-            ("Type", "Romper, Sleepwear, Sets, Winter wear, or Accessories."),
-            ("Bestseller", "A label. This one shows first."),
-            ("New", "A label, unless Bestseller is also set."),
-            ("Gift Pick", "A label, unless Bestseller or New is also set."),
-            ("featured", "Sorts the catalog by Featured. It prints no label."),
-            ("Collections", "The order in the collection is the order on the homepage."),
-            ("Discount code", "Under Metafields. The same spelling as the code in Discounts."),
+            ("Content → Metaobjects", "Left menu."),
+            ("Open Colourway", "In the type list."),
+            ("Add entry", "New colourway."),
         ]
     )
-    guide.note("If it is missing: Active, published, and one variant with a price. Then refresh from the catalog.")
-    guide.close_page()
-    guide.save()
+    g.shot("metaobjects", "Metaobjects — Colourway", max_h=220)
+    g.close_page()
+
+    g.open("Colour", "Fill Name and dyes")
+    g.steps(
+        [
+            ("Name", "Chip label. Example: Mint Pink."),
+            ("Top colour", "Hex. Example: #7FDBE8."),
+            ("Bottom colour", "Hex. Same as top for a solid."),
+            ("Save", "Status Active."),
+        ]
+    )
+    g.shot("colourway-add", "Name, Top colour, Bottom colour", max_h=220)
+    g.note("Same name as a Shopify Color = that chip gets your dyes. New name = its own chip.")
+    g.close_page()
+
+    g.open("Colour", "Put it on a product")
+    g.steps(
+        [
+            ("Open the product", "Products → open it."),
+            ("Product metafields", "Scroll down."),
+            ("Colourways", "Select the entry you made."),
+            ("Save", "Wait one minute. Refresh the site."),
+        ]
+    )
+    g.shot("product-colourways", "Product metafields → Colourways", max_h=220)
+    g.note("Missing on the site? Colourway saved, selected here, product Active.")
+    g.close_page()
+
+    g.open("Place", "Labels")
+    g.lede(
+        "Labels tell the site how to group and mark a product. "
+        "They are not colours or sizes — those are variants and Colourways. "
+        "Set them on the right under Product organization."
+    )
+    g.shot("product-edit", max_h=190)
+    g.rows(
+        [
+            (
+                "Type",
+                "What kind of product it is. Drives the catalog category filter "
+                "(Romper, Sleepwear, Sets, Winter wear, Accessories).",
+            ),
+            (
+                "Tags → badge",
+                "A short mark on the product card and page. Use exactly one of: "
+                "Bestseller, New, or Gift Pick. If more than one, Bestseller shows.",
+            ),
+            (
+                "Collections",
+                "Groups products for homepage rails (e.g. Bestsellers). "
+                "Drag order inside that collection = order on the homepage.",
+            ),
+        ]
+    )
+    g.note(
+        "Optional card offer: Product metafields → Discount code. "
+        "Same spelling as Discounts. Not a label — it only attaches a code to this product."
+    )
+    g.close_page()
+    g.save()
 
 
 def content_guide():
-    guide = Guide(ROOT / "Craftvanta-Bsbasil-Update-website-content.pdf", "02", "Website")
-    guide.cover(
+    g = Guide(ROOT / "Craftvanta-Bsbasil-Update-website-content.pdf", "02", "Website")
+    g.cover(
         "Website",
         [("Update", False), ("the words", True)],
-        "The lines the site reads from Shopify. Product names and prices are in the product guide.",
-        ["Edit the entries that exist.", "Do not add a second one."],
+        "Edit Metaobjects in Shopify. Do not add a second About or Contact.",
+        ["Content → Metaobjects.", "Open the entry.", "Edit. Save."],
     )
-    guide.open("Find", "Where the words live")
-    guide.steps(
-        [
-            ("Shopify admin", "The same login as products."),
-            ("Content, then Metaobjects", "The list of content types."),
-            ("If Content is hidden", "Settings, Custom data, Metaobjects."),
-            ("Open the named entry", "Change the fields. Save."),
-        ]
-    )
-    guide.note("A second About page or Contact page is ignored. The site keeps the original.")
-    guide.close_page()
 
-    guide.open("About", "The story")
-    guide.lede("About page. Handle about. Stay Active. Heading is required, or the original page returns.")
-    guide.rows(
+    g.open("Find", "Where words live")
+    g.steps(
         [
-            ("Eyebrow, heading, accent", "The top of the page."),
-            ("Lede", "The short paragraph under the title."),
-            ("Story", "The longer paragraph."),
-            ("Values", "Heading, accent, and intro. Each promise is its own entry: Title and Description. Select them in order."),
-            ("Safety", "Heading, accent, and body. Badges go one per line."),
-            ("Founder", "Eyebrow, quote, and name."),
-            ("Closing", "Heading, accent, and body. The button label. Blank says Shop Now. The link. /catalog stays on the site."),
+            ("Content → Metaobjects", "Same login as products."),
+            ("Open the type", "About page, Contact page, and so on."),
+            ("Open the entry", "Change fields. Save."),
         ]
     )
-    guide.close_page()
+    g.shot("content-metaobjects", "Shopify → Content → Metaobjects", max_h=220)
+    g.note("A second About or Contact is ignored. Keep the original entry.")
+    g.close_page()
 
-    guide.open("Contact", "The page")
-    guide.lede("Contact page. Handle contact. The form still opens WhatsApp.")
-    guide.rows(
-        [
-            ("Eyebrow, heading, accent", "The top. Heading is required."),
-            ("Subheading", "The sentence under the title."),
-            ("Details", "The heading and the sentence above the phone and email."),
-            ("Email", "The address on the page."),
-            ("Phone", "As it should be read. +91 77009 05962."),
-            ("Phone link", "The same number, with no spaces. tel:+917700905962."),
-            ("Location, hours, response", "The three short lines."),
-            ("Trust", "The small note beside the details."),
-            ("Form", "The heading and accent beside the form."),
-            ("After sending", "The heading, the sentence, and the button."),
-        ]
-    )
-    guide.close_page()
+    g.open("About", "The story")
+    g.shot("about", "About page — keep handle about, Status Active", max_h=220)
+    g.shot("about-fields", "Fields: eyebrow, heading, story, values…", max_h=200)
+    g.close_page()
 
-    guide.open("Home", "Bestsellers")
-    guide.lede("Bestseller section. Handle bestsellers. The row on the homepage, not the label on a card.")
-    guide.rows(
+    g.open("Contact", "The page")
+    g.lede("Form opens WhatsApp.")
+    g.shot("contact", "Contact page — phone, email, form copy", max_h=220)
+    g.rows(
         [
-            ("Lead", "The first word of the heading. Now, BEST."),
-            ("Accent", "The second word. Now, SELLERS."),
-            ("Collection", "The products, in that collection’s order. Drag them there to reorder."),
+            ("Phone link", "No spaces. Example: tel:+917700905962."),
         ]
     )
-    guide.note("With no collection on this entry, the site uses the collection bestsellers, or best-sellers.")
-    guide.close_page()
+    g.close_page()
 
-    guide.open("Home", "Offers")
-    guide.lede("Homepage promotion. One entry is one block. Shopify’s order is the order on the page.")
-    guide.rows(
-        [
-            ("Heading", "The title. A chosen product’s name replaces it."),
-            ("Message", "The sentence underneath."),
-            ("Button label", "Blank says Shop now."),
-            ("Product", "The button opens it. The block uses its photo and name."),
-            ("Link", "Used when no product is chosen. Blank is /catalog."),
-        ]
-    )
-    guide.note("Add an entry for a new block. Delete the entry to remove one.")
-    guide.close_page()
+    g.open("Home", "Bestsellers")
+    g.shot("bestsellers", "Bestseller section — handle bestsellers", max_h=220)
+    g.note("Drag products in the collection to change homepage order.")
+    g.close_page()
 
-    guide.open("Home", "Picture and code")
-    guide.rows(
-        [
-            ("Picture", "The photo, when no product is chosen."),
-            ("Clip", "A video. It plays only when no product is chosen."),
-            ("Collection", "Used when the block works out a discount and no single product is chosen."),
-            ("Discount code", "Create the code first. The discounts guide has the steps."),
-        ]
-    )
-    guide.close_page()
+    g.open("Home", "Offers")
+    g.lede("One Homepage promotion entry = one offer block.")
+    g.shot("homepage-promo", "Heading, message, code, product", max_h=220)
+    g.note("Delete the entry to remove that offer.")
+    g.close_page()
 
-    guide.open("Shop", "On every product")
-    guide.lede("Settings, Metafields and metaobjects, then Shop. Change the value. Leave the name.")
-    guide.rows(
-        [
-            ("Delivery fee", "The delivery line."),
-            ("Return policy", "The returns line. A short line, not the full policy."),
-            ("Prices include GST", "The GST line."),
-            ("Cash on delivery", "The cash on delivery line."),
-        ]
-    )
-    guide.note("The longer text is under Settings, then Policies. Return and refund policy. Shipping policy.")
-    guide.close_page()
+    g.open("Shop", "Lines on every product")
+    g.lede("Settings → Metafields → Shop. Change the value. Leave the name.")
+    g.shot("shop-lines", "Delivery, returns, GST, COD", max_h=210)
+    g.shot("shop-settings", "Where those shop lines are set", max_h=200)
+    g.close_page()
 
-    guide.open("Fixed", "Written into the site")
-    guide.lede("These do not change from Shopify. Write to hello@craftvanta.com.")
-    guide.rows(
+    g.open("Fixed", "Ask Craftvanta")
+    g.lede("These live in code. Email hello@craftvanta.com.")
+    g.rows(
         [
-            ("Homepage hero", "The opening headline, the line under it, and the two buttons."),
-            ("Shop by age", "The age names. Ages on a product still come from that product."),
-            ("Trust line", "The moving line of fabric and safety labels."),
-            ("First-purchase line", "Use code FIRSTPURCHASE for 40% off."),
-            ("FAQ, privacy, terms", "Those pages."),
-            ("Menu, footer, lookbook", "The links, and the lookbook."),
+            ("Homepage hero", "Headline and buttons."),
+            ("Shop by age labels", "Age names on the homepage."),
+            ("Trust / FIRSTPURCHASE lines", "Moving banners."),
+            ("FAQ, privacy, terms, menus", "Those pages and links."),
         ]
     )
-    guide.note("Product rows and offers take about a minute. About and Contact can take longer. Refresh. If the old words remain, email us.")
-    guide.close_page()
-    guide.save()
+    g.close_page()
+    g.save()
 
 
 def discount_guide():
-    guide = Guide(ROOT / "Craftvanta-Bsbasil-Run-a-discount.pdf", "03", "Discounts")
-    guide.cover(
+    g = Guide(ROOT / "Craftvanta-Bsbasil-Run-a-discount.pdf", "03", "Discounts")
+    g.cover(
         "Discounts",
         [("Run", False), ("a discount", True)],
-        "A lower price, or a code. The discount is real only in Shopify.",
-        ["The site reads it.", "It does not keep its own list."],
+        "Sale price or code — Shopify admin only.",
+        ["Set it in admin.", "Optional homepage offer.", "Turn it off when done."],
     )
-    guide.open("Choose", "Two ways")
-    guide.rows(
+
+    g.open("Sale", "No code")
+    g.steps(
         [
-            ("Sale price", "No code. Set Price and Compare-at on the product."),
-            ("Discount code", "A code the Offers section can announce."),
-            ("Checkout only", "Create the code and tell the customer. Checkout is Shopify."),
+            ("Open the product", "Each variant has its own price."),
+            ("Set Price", "What they pay."),
+            ("Set Compare-at", "Old price. Must be higher."),
+            ("Save", "Site shows crossed-out price and % off."),
+            ("End sale", "Clear Compare-at. Save."),
         ]
     )
-    guide.y -= 10
-    guide._text("NO CODE", ML, guide.y, "Display", 11, INK)
-    guide.y -= 28
-    guide.steps(
+    g.shot("price-stock", "Price and Compare-at", max_h=220)
+    g.note("You do not type the percentage. Shopify calculates it.")
+    g.close_page()
+
+    g.open("Code", "Create it")
+    g.steps(
         [
-            ("Open the product", "Open each variant that has its own price."),
-            ("Set Price", "The amount they pay."),
-            ("Set Compare-at", "The old price. It must be higher."),
-            ("Clear Compare-at", "That is how the sale ends."),
-            ("Save", "Wait a minute. Refresh."),
+            ("Discounts → Create", "Left menu."),
+            ("Pick a type", "Amount off products, order, Buy X get Y, or free shipping."),
+            ("Code", "Capitals, no spaces. Example: WELCOME10."),
+            ("Value + products", "Percent or amount. Choose products."),
+            ("Limits + Active", "Dates, uses. Save."),
         ]
     )
-    guide.note("Price 799 and Compare-at 999 shows 999 crossed out, and 20% off. You do not type the percentage.")
-    guide.close_page()
+    g.shot("discount-create", "Shopify → Discounts", max_h=220)
+    g.note("Automatic discounts are checkout-only. Homepage offers need a code.")
+    g.close_page()
 
-    guide.open("Code", "Create it")
-    guide.steps(
+    g.open("Home", "Show on the site")
+    g.steps(
         [
-            ("Discounts", "Create discount."),
-            ("Choose the type", "Amount off products, amount off order, Buy X get Y, or free shipping."),
-            ("Discount code", "Capitals, no spaces. WELCOME10. Customers type it the same way."),
-            ("Set the value", "A percentage, or a fixed amount off."),
-            ("Choose the products", "Or the collection. The homepage can only show a saving the code includes."),
-            ("Set the limits", "Dates, a minimum order, and how many uses. Shopify enforces them."),
-            ("Active", "Save. A scheduled code waits. An expired code does nothing."),
+            ("Content → Metaobjects", "Homepage promotion → Add entry."),
+            ("Heading + message", "Button can stay blank."),
+            ("Discount code", "Same spelling as the code."),
+            ("Save", "Appears under Offers."),
         ]
     )
-    guide.note("Automatic discount is for checkout only. The homepage needs a code.")
-    guide.close_page()
+    g.shot("discount-home", "Homepage promotion fields", max_h=210)
+    g.shot("discount-home-b", "Offer entry with discount code", max_h=200)
+    g.close_page()
 
-    guide.open("Home", "Put it on the site")
-    guide.steps(
+    g.open("Stop", "End it")
+    g.steps(
         [
-            ("Homepage promotion", "Content, Metaobjects, Add entry."),
-            ("Write the offer", "Heading. One sentence. The button can stay blank."),
-            ("Choose a product", "Or leave it empty and set a link, a picture, or a collection."),
-            ("Type the code", "The same spelling, including capitals."),
-            ("Save", "It appears under Offers. Delete the entry, or clear the code, to remove it."),
+            ("Turn code off", "Inactive, or end date today."),
+            ("Remove homepage block", "Delete the promotion or clear its code."),
+            ("End sale price", "Clear Compare-at."),
         ]
     )
-    guide.note("A code on the product is used only when the homepage block’s own code is empty. If both are filled, the homepage code wins.")
-    guide.close_page()
-
-    guide.open("See", "What they see")
-    guide.rows(
-        [
-            ("Offers block", "The heading, the sentence, the button, and a line such as 40% off. Shopify calculates it."),
-            ("One product", "A percentage on that product changes the card and the product page. The old price is crossed out."),
-            ("Whole order", "Changes the cart. It may not change one product’s price."),
-            ("Up to", "A label only. It does not change the price."),
-            ("Checkout", "Any active code can be entered there."),
-        ]
-    )
-    guide.note("The moving line, Use code FIRSTPURCHASE for 40% off, is not connected to Discounts. Email hello@craftvanta.com to change it.")
-    guide.close_page()
-
-    guide.open("Stop", "End it")
-    guide.steps(
-        [
-            ("Turn the code off", "No longer active, or end it today. The site stops once Shopify rejects it."),
-            ("Take it off the homepage", "Delete the Homepage promotion, or clear its code."),
-            ("End a sale price", "Clear Compare-at on the product. That is separate from the code."),
-        ]
-    )
-    guide.note("Change the amount, the dates, or the products inside Discounts. The homepage block stays, unless the code, the product, or the sentence changes.")
-    guide.y -= 28
-    guide._text("IF THE LINE IS BLANK", ML, guide.y, "Display", 11, INK)
-    guide.y -= 22
-    guide._text("Inactive, not started, expired, spelled differently, or pointed at the wrong product.", ML, guide.y, "Sans", 11, MUTED)
-    guide.close_page()
-    guide.save()
-
-
-def _box(guide, x, y, w, h, title, sub, key=False):
-    guide._neo(x, y, w, h, fill=YELLOW if key else WHITE, shadow=4)
-    guide._text(title, x + 12, y + h - 22, "Display", 12, INK)
-    guide._text(sub, x + 12, y + 14, "Sans", 9, MUTED)
-
-
-def _arrow_h(guide, x1, x2, y, label):
-    guide.canvas.setStrokeColorRGB(*rgb(INK))
-    guide.canvas.setLineWidth(2)
-    guide.canvas.line(x1, y, x2 - 6, y)
-    guide.canvas.line(x2 - 11, y + 4, x2 - 6, y)
-    guide.canvas.line(x2 - 11, y - 4, x2 - 6, y)
-    mid = (x1 + x2) / 2
-    width = pdfmetrics.stringWidth(label, "Sans", 8)
-    guide.canvas.setFillColorRGB(*rgb(YELLOW))
-    guide.canvas.rect(mid - width / 2 - 3, y + 4, width + 6, 11, fill=1, stroke=0)
-    guide._text(label, mid - width / 2, y + 6, "Sans", 8, INK)
-
-
-def _arrow_v(guide, x, y1, y2, label, side=8):
-    guide.canvas.setStrokeColorRGB(*rgb(INK))
-    guide.canvas.setLineWidth(2)
-    top, bottom = max(y1, y2), min(y1, y2)
-    guide.canvas.line(x, top, x, bottom + 6)
-    guide.canvas.line(x - 4, bottom + 11, x, bottom + 6)
-    guide.canvas.line(x + 4, bottom + 11, x, bottom + 6)
-    guide._text(label, x + side, (top + bottom) / 2 - 3, "Sans", 8, INK)
+    g.shot("discount-see", "Blank offer line? Check spelling and dates", max_h=210)
+    g.close_page()
+    g.save()
 
 
 def structure_guide():
-    guide = Guide(ROOT / "Craftvanta-Bsbasil-How-the-shop-runs.pdf", "04", "Structure")
-    guide.cover(
+    g = Guide(ROOT / "Craftvanta-Bsbasil-How-the-shop-runs.pdf", "04", "Structure")
+    g.cover(
         "Structure",
         [("How the", False), ("shop runs", True)],
-        "Where products, code, accounts, and sold-out alerts live.",
-        ["Shopify is the shelf.", "Supabase keeps accounts and waitlists."],
+        "What you change in Shopify. What Craftvanta keeps.",
+        ["Your accounts.", "Your day-to-day edits.", "What we keep."],
     )
 
-    guide.open("Map", "Six places")
-    guide.lede("The live shop is six places working together.")
-    guide.rows(
+    # Ownership map — diagram only (no duplicate rows page)
+    g.open("Picture", "One map")
+    gap_x = 24
+    floor = FOOT + 28
+    legend_h, craft_h, pad = 44, 64, 20
+    # Fill the band: legend + pad + row1 + row_gap + row2 + pad + craft
+    available = g.y - 4 - floor - legend_h - craft_h - pad * 2
+    row_gap = 40
+    bh = max(72, int((available - row_gap) / 2))
+    bw = (CONTENT_W - 2 * gap_x) / 3
+    x1, x2, x3 = ML, ML + bw + gap_x, ML + 2 * (bw + gap_x)
+    top = g.y - 4
+    g._neo(ML, top - legend_h, CONTENT_W, legend_h, fill=YELLOW, shadow=4)
+    g._text("Bsbasil owns the accounts", ML + 14, top - 16, "Display", 13, INK)
+    g._text("Craftvanta builds code into your fork", ML + 14, top - 34, "Sans", 9, MUTED)
+    y1 = top - legend_h - pad - bh
+    y2 = y1 - row_gap - bh
+    _box(g, x1, y1, bw, bh, "Domain", "bsbasil.com", True, "DNS")
+    _box(g, x2, y1, bw, bh, "Vercel", "Live host", True, "Deploy target")
+    _box(g, x3, y1, bw, bh, "Shopify", "Catalog + checkout", True, "Day-to-day edits")
+    _box(g, x1, y2, bw, bh, "GitHub", "packology/Bsbasil", True, "Your fork")
+    _box(g, x2, y2, bw, bh, "Supabase", "Sign-in + waitlist", True, "Auth data")
+    _box(g, x3, y2, bw, bh, "Resend", "Restock mail", True, "Outbound email")
+    y3 = y2 - pad - craft_h
+    _box(
+        g,
+        ML,
+        y3,
+        CONTENT_W,
+        craft_h,
+        "Craftvanta",
+        "Builds code → syncs to your fork → you keep accounts",
+        False,
+    )
+    g.y = y3 - 12
+    g.close_page()
+
+    # Deploy flow — diagram only (no numbered steps / no URL note)
+    g.open("Flow", "How code goes live")
+    _flow_chain(
+        g,
         [
-            ("Domain", "bsbasil.com. The public address. It points at Vercel."),
-            ("Vercel", "The live site. Builds the code. Runs a nightly stock check."),
-            ("GitHub", "The website program. Craftvanta keeps this."),
-            ("Shopify", "Products, prices, stock, discounts, site words, and checkout."),
-            ("Supabase", "Google sign-in accounts, and the Notify me waitlist."),
-            ("Resend", "The mail that tells the shop, then the customer, about restocks."),
+            ("Craftvanta GitHub", "Studio updates the site code", False),
+            ("Your fork", "github.com/packology/Bsbasil syncs updates", True),
+            ("Vercel", "Deploys from your fork only", True),
+            ("Live site", "https://bsbasil.vercel.app", True),
+        ],
+    )
+    g.close_page()
+
+    g.open("You", "What you change")
+    g.lede("Day to day: Shopify admin.")
+    g.rows(
+        [
+            ("Product / price / stock", "Products."),
+            ("Custom colours", "See guide 01 — Colourway, then product Colourways."),
+            ("About / Contact / offers", "Content → Metaobjects."),
+            ("Discounts", "Discounts."),
         ]
     )
-    guide.note("There is no separate product spreadsheet. Shopify is the shelf.")
-    guide.close_page()
+    g.shot("products", "Shopify → Products", max_h=220)
+    g.close_page()
 
-    guide.open("Flow", "A visit")
-    guide.steps(
+    g.open("Us", "What Craftvanta keeps")
+    g.rows(
         [
-            ("Domain opens Vercel", "Someone types bsbasil.com."),
-            ("GitHub pushes to Vercel", "A code change becomes the live site."),
-            ("Vercel reads Shopify", "Products, prices, and stock for the pages."),
-            ("Vercel checks Supabase", "Sign-in with Google before buy or Notify me."),
-            ("Shopify takes payment", "Checkout finishes on Shopify. Payment goes through there."),
+            ("Page look / hero / menus", "Design and copy in site code."),
+            ("Code changes", "Built on our GitHub, then synced to your fork."),
+            ("Nightly stock check", "Cron job in the code."),
         ]
     )
-    guide.note("After a save in Shopify, wait about one minute, then refresh the site.")
-    guide.close_page()
+    g.note("Email hello@craftvanta.com for hero, menus, or code changes.")
+    g.close_page()
 
-    guide.open("Alerts", "Sold out")
-    guide.lede("When a size or colour is sold out, the product page shows Notify me.")
-    guide.steps(
+    # Notify me — diagram only (no duplicate steps + note)
+    g.open("Alerts", "Sold out → Notify me")
+    _flow_chain(
+        g,
         [
-            ("Customer taps Notify me", "They must be signed in so the site has an email."),
-            ("Saved in Supabase", "A waiting row is stored for that product and variant."),
-            ("Shop gets a mail", "Resend emails the shop that someone wants a restock."),
-            ("Stock returns in Shopify", "You raise inventory on the product."),
-            ("Nightly check on Vercel", "A scheduled job looks for waiting rows that are back."),
-            ("Customer gets a mail", "Resend emails them. The waitlist row is marked notified."),
-        ]
+            ("Notify me", "Customer signed in", True),
+            ("Supabase", "Waitlist row saved", True),
+            ("You", "Raise stock in Shopify", True),
+            ("Nightly mail", "Resend when back", True),
+        ],
     )
-    guide.note("You only change stock in Shopify. Craftvanta runs Supabase, Resend, and the nightly check.")
-    guide.close_page()
-
-    guide.open("Edit", "What you change")
-    guide.rows(
-        [
-            ("A product or price", "Shopify, then Products. You."),
-            ("Stock / sold out", "Shopify inventory. You. Notify me follows from that."),
-            ("About, Contact, offers", "Shopify, Content, then Metaobjects. You."),
-            ("A discount", "Shopify, then Discounts. You."),
-            ("Page look, menus, hero", "GitHub. Craftvanta."),
-            ("Domain, Supabase, Resend", "Hosting and alerts. Craftvanta."),
-        ]
-    )
-    guide.note("Write to hello@craftvanta.com when the hero, menus, domain, or alerts need work.")
-    guide.close_page()
-
-    guide.open("Picture", "One map")
-    guide.lede("Yellow boxes are the ones you touch every day.")
-    top = guide.y - 4
-    bw, bh, gap = 118, 58, 22
-    x1 = ML
-    x2 = ML + bw + gap
-    x3 = ML + 2 * (bw + gap)
-    y_top = top - bh
-    y_bot = y_top - 84
-    _box(guide, x1, y_top, bw, bh, "Domain", "bsbasil.com")
-    _box(guide, x2, y_top, bw, bh, "Vercel", "site · cron", key=True)
-    _box(guide, x3, y_top, bw, bh, "Shopify", "shelf · pay", key=True)
-    _box(guide, x1, y_bot, bw, bh, "GitHub", "code")
-    _box(guide, x2, y_bot, bw, bh, "Supabase", "auth · waitlist")
-    _box(guide, x3, y_bot, bw, bh, "Resend", "restock mail")
-    _arrow_h(guide, x1 + bw, x2, y_top + bh / 2, "opens")
-    _arrow_h(guide, x2 + bw, x3, y_top + bh / 2, "reads")
-    # GitHub up into Vercel
-    guide.canvas.setStrokeColorRGB(*rgb(INK))
-    guide.canvas.setLineWidth(2)
-    gx = x1 + bw / 2
-    guide.canvas.line(gx, y_bot + bh, gx, y_bot + bh + 20)
-    guide.canvas.line(gx, y_bot + bh + 20, x2 + bw / 2, y_bot + bh + 20)
-    guide.canvas.line(x2 + bw / 2, y_bot + bh + 20, x2 + bw / 2, y_top)
-    guide.canvas.line(x2 + bw / 2 - 4, y_top + 5, x2 + bw / 2, y_top)
-    guide.canvas.line(x2 + bw / 2 + 4, y_top + 5, x2 + bw / 2, y_top)
-    guide.canvas.setFillColorRGB(*rgb(YELLOW))
-    guide.canvas.rect(gx + 8, y_bot + bh + 22, 30, 11, fill=1, stroke=0)
-    guide._text("push", gx + 12, y_bot + bh + 24, "Sans", 8, INK)
-    # Vercel down to Supabase
-    _arrow_v(guide, x2 + bw / 2 + 18, y_top, y_bot + bh, "auth", side=8)
-    # Supabase to Resend
-    _arrow_h(guide, x2 + bw, x3, y_bot + bh / 2, "mail")
-    guide.y = y_bot - 28
-    guide.note("Shopify holds the shelf. Supabase holds accounts and Notify me. Resend sends the mail.")
-    guide.close_page()
-    guide.save()
+    g.close_page()
+    g.save()
 
 
 if __name__ == "__main__":
+    missing = [v for v in SHOT.values() if not (SHOTS / v).exists()]
+    if missing:
+        print("MISSING", missing)
     product_guide()
     content_guide()
     discount_guide()
     structure_guide()
+    print("guides built")
