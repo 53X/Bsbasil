@@ -1,0 +1,101 @@
+{
+  "$schema": "Craftvanta client-guides design tokens",
+  "source": "craftvanta.in brand guidelines + Instagram @craft.vanta mark",
+  "primitive": {
+    "color": {
+      "paper": "#F4F0EA",
+      "ink": "#111111",
+      "muted": "#3F3F3F",
+      "white": "#FFFFFF",
+      "yellow": "#FFE135",
+      "pink": "#FF3D82",
+      "blue": "#2563EB",
+      "green": "#22C55E",
+      "orange": "#FF6B2B",
+      "violet": "#7C3AED",
+      "cyan": "#06B6D4",
+      "mint": "#D1FAE5"
+    },
+    "space": {
+      "1": 4,
+      "2": 8,
+      "3": 12,
+      "4": 16,
+      "5": 20,
+      "6": 24,
+      "7": 28,
+      "8": 32,
+      "10": 40,
+      "12": 48,
+      "13": 52
+    },
+    "border": {
+      "width": 3,
+      "shadow": 5
+    },
+    "type": {
+      "display": "Outfit Black",
+      "body": "DM Sans Medium",
+      "bodyBold": "DM Sans Bold"
+    }
+  },
+  "semantic": {
+    "color": {
+      "background": "{primitive.color.paper}",
+      "foreground": "{primitive.color.ink}",
+      "foregroundMuted": "{primitive.color.muted}",
+      "action": "{primitive.color.yellow}",
+      "surface": "{primitive.color.white}",
+      "palette": [
+        "{primitive.color.yellow}",
+        "{primitive.color.pink}",
+        "{primitive.color.blue}",
+        "{primitive.color.green}",
+        "{primitive.color.orange}",
+        "{primitive.color.violet}",
+        "{primitive.color.cyan}"
+      ]
+    },
+    "space": {
+      "pageMargin": "{primitive.space.13}",
+      "footer": 56,
+      "sectionGap": "{primitive.space.4}",
+      "blockGap": "{primitive.space.4}",
+      "ledeGap": "{primitive.space.4}",
+      "shotCaptionGap": 18,
+      "shotAfterGap": 20
+    },
+    "logo": {
+      "file": "craftvanta-logo.png",
+      "source": "Instagram @craft.vanta profile mark — show whole mark, do not crop",
+      "coverSize": 64,
+      "headerSize": 28,
+      "clearSpace": 8
+    }
+  },
+  "component": {
+    "neo": {
+      "borderWidth": "{primitive.border.width}",
+      "shadowOffset": "{primitive.border.shadow}",
+      "fillDefault": "{semantic.color.surface}",
+      "fillAction": "{semantic.color.action}"
+    },
+    "marker": {
+      "fill": "{semantic.color.action}",
+      "ink": "{semantic.color.foreground}"
+    },
+    "stepBadge": {
+      "width": 28,
+      "height": 22
+    },
+    "cover": {
+      "titleSize": 46,
+      "deckSize": 12,
+      "chipGap": 28
+    },
+    "chrome": {
+      "brandSize": 11,
+      "metaSize": 9
+    }
+  }
+}

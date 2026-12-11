@@ -1,5 +1,6 @@
-"""Craftvanta client guides — real Shopify admin screenshots, simple steps."""
+"""Craftvanta client guides — design-token neo system + Shopify screenshots."""
 
+import json
 from pathlib import Path
 
 from reportlab.lib.pagesizes import A4
@@ -11,19 +12,41 @@ from reportlab.pdfgen import canvas
 ROOT = Path(__file__).resolve().parent
 FONT_DIR = ROOT / "fonts"
 SHOTS = ROOT / "shots"
-LOGO = ROOT / "craftvanta-logo.png"
+TOKENS = json.loads((ROOT / "design-tokens.json").read_text(encoding="utf-8"))
+P = TOKENS["primitive"]
+S = TOKENS["semantic"]
+C = TOKENS["component"]
+
+LOGO = ROOT / S["logo"]["file"]
 
 pdfmetrics.registerFont(TTFont("Display", str(FONT_DIR / "Outfit-Black-Static.ttf")))
 pdfmetrics.registerFont(TTFont("Sans", str(FONT_DIR / "DMSans-Medium.ttf")))
 pdfmetrics.registerFont(TTFont("SansBold", str(FONT_DIR / "DMSans-Bold.ttf")))
 
 W, H = A4
-ML, MR = 52, 52
-PAPER, INK, MUTED = "#F4F0EA", "#111111", "#3F3F3F"
-YELLOW, WHITE = "#FFE135", "#FFFFFF"
-ACCENTS = ["#FFE135", "#FF3D82", "#2563EB", "#22C55E", "#FF6B2B", "#7C3AED", "#06B6D4"]
-FOOT = 56
+# Semantic → primitive (no raw hex scattered in draw code)
+PAPER = P["color"]["paper"]
+INK = P["color"]["ink"]
+MUTED = P["color"]["muted"]
+YELLOW = P["color"]["yellow"]
+WHITE = P["color"]["white"]
+ACCENTS = [
+    P["color"]["yellow"],
+    P["color"]["pink"],
+    P["color"]["blue"],
+    P["color"]["green"],
+    P["color"]["orange"],
+    P["color"]["violet"],
+    P["color"]["cyan"],
+]
+ML = MR = int(P["space"]["13"])
+FOOT = int(S["space"]["footer"])
 CONTENT_W = W - ML - MR
+BORDER_W = float(P["border"]["width"])
+SHADOW = int(P["border"]["shadow"])
+LOGO_COVER = int(S["logo"]["coverSize"])
+LOGO_HEADER = int(S["logo"]["headerSize"])
+LOGO_CLEAR = int(S["logo"]["clearSpace"])
 
 # Real Shopify admin captures (from earlier guide versions + Chrome captures)
 SHOT = {
@@ -98,12 +121,14 @@ class Guide:
             self.canvas.setFillColorRGB(*rgb(color))
             self.canvas.rect(ML + i * piece, y, piece + 0.4, 5, fill=1, stroke=0)
 
-    def _neo(self, x, y, w, h, fill=WHITE, shadow=5):
+    def _neo(self, x, y, w, h, fill=WHITE, shadow=None):
+        # Component: neo card — 3px ink border + hard offset shadow (brand lock)
+        shadow = SHADOW if shadow is None else shadow
         self.canvas.setFillColorRGB(*rgb(INK))
         self.canvas.rect(x + shadow, y - shadow, w, h, fill=1, stroke=0)
         self.canvas.setFillColorRGB(*rgb(fill))
         self.canvas.setStrokeColorRGB(*rgb(INK))
-        self.canvas.setLineWidth(2.2)
+        self.canvas.setLineWidth(BORDER_W)
         self.canvas.rect(x, y, w, h, fill=1, stroke=1)
 
     def _text(self, value, x, y, font, size, color):
@@ -120,46 +145,72 @@ class Guide:
     def cover(self, kicker, title, deck, close):
         self._fill(dots=True)
         if LOGO.exists():
-            self._neo(ML, H - 118, 54, 54, fill=WHITE, shadow=4)
-            self.canvas.drawImage(ImageReader(str(LOGO)), ML + 5, H - 113, 44, 44, mask="auto")
-            self._text("CRAFTVANTA", ML + 72, H - 78, "Display", 16, INK)
-            self._text("Creative studio  ·  Bengaluru", ML + 72, H - 98, "Sans", 10, MUTED)
-        self._neo(W - MR - 78, H - 250, 78, 54, fill=YELLOW, shadow=5)
+            # Full Instagram mark — whole circle, clear space, no crop
+            tile = LOGO_COVER + LOGO_CLEAR
+            self._neo(ML, H - 118 - LOGO_CLEAR, tile, tile, fill=PAPER)
+            self.canvas.drawImage(
+                ImageReader(str(LOGO)),
+                ML + LOGO_CLEAR / 2,
+                H - 118 - LOGO_CLEAR / 2,
+                LOGO_COVER,
+                LOGO_COVER,
+                mask="auto",
+                preserveAspectRatio=True,
+            )
+            tx = ML + tile + LOGO_CLEAR
+            self._text("CRAFTVANTA", tx, H - 78, "Display", 16, INK)
+            self._text("AI Creative Studio  ·  @craft.vanta", tx, H - 98, "Sans", 10, MUTED)
+        self._neo(W - MR - 78, H - 250, 78, 54, fill=YELLOW)
         self.canvas.setFont("Display", 28)
         self.canvas.setFillColorRGB(*rgb(INK))
         self.canvas.drawCentredString(W - MR - 39, H - 222, self.code)
         self._text(kicker.upper(), ML, H - 300, "Sans", 11, MUTED)
         y = H - 360
+        title_size = int(C["cover"]["titleSize"])
         for line, marked in title:
             if marked:
-                self._marker(line, ML, y, 46)
+                self._marker(line, ML, y, title_size)
             else:
-                self._text(line, ML, y, "Display", 46, INK)
+                self._text(line, ML, y, "Display", title_size, INK)
             y -= 58
         y -= 16
-        for line in wrap(deck, "Sans", 12, 320):
-            self._text(line, ML, y, "Sans", 12, MUTED)
+        for line in wrap(deck, "Sans", int(C["cover"]["deckSize"]), 320):
+            self._text(line, ML, y, "Sans", int(C["cover"]["deckSize"]), MUTED)
             y -= 18
         chip_y = 128
         for i, line in enumerate(close):
             self.canvas.setFillColorRGB(*rgb(ACCENTS[i % len(ACCENTS)]))
             self.canvas.setStrokeColorRGB(*rgb(INK))
-            self.canvas.setLineWidth(2)
+            self.canvas.setLineWidth(BORDER_W)
             self.canvas.rect(ML, chip_y - 2, 14, 14, fill=1, stroke=1)
             self._text(line, ML + 26, chip_y, "Sans", 12, INK)
-            chip_y -= 28
+            chip_y -= int(C["cover"]["chipGap"])
         self._palette(36)
         self.canvas.showPage()
         self.page += 1
 
     def chrome(self):
         self._fill()
-        self._text("CRAFTVANTA", ML, H - 38, "Display", 11, INK)
-        self.canvas.setFont("Sans", 9)
+        brand_size = int(C["chrome"]["brandSize"])
+        meta_size = int(C["chrome"]["metaSize"])
+        if LOGO.exists():
+            self.canvas.drawImage(
+                ImageReader(str(LOGO)),
+                ML,
+                H - 40 - LOGO_HEADER / 4,
+                LOGO_HEADER,
+                LOGO_HEADER,
+                mask="auto",
+                preserveAspectRatio=True,
+            )
+            self._text("CRAFTVANTA", ML + LOGO_HEADER + LOGO_CLEAR, H - 36, "Display", brand_size, INK)
+        else:
+            self._text("CRAFTVANTA", ML, H - 36, "Display", brand_size, INK)
+        self.canvas.setFont("Sans", meta_size)
         self.canvas.setFillColorRGB(*rgb(MUTED))
-        self.canvas.drawRightString(W - MR, H - 38, f"{self.code}  ·  {self.section}")
+        self.canvas.drawRightString(W - MR, H - 36, f"{self.code}  ·  {self.section}")
         self.canvas.setStrokeColorRGB(*rgb(INK))
-        self.canvas.setLineWidth(2)
+        self.canvas.setLineWidth(BORDER_W)
         self.canvas.line(ML, H - 50, W - MR, H - 50)
         self.canvas.line(ML, FOOT - 8, W - MR, FOOT - 8)
         self._palette(16)
@@ -193,8 +244,10 @@ class Guide:
             self.need(36 + len(note_lines) * 14)
             self.canvas.setFillColorRGB(*rgb(ACCENTS[(index - 1) % len(ACCENTS)]))
             self.canvas.setStrokeColorRGB(*rgb(INK))
-            self.canvas.setLineWidth(2)
-            self.canvas.rect(ML, self.y - 4, 28, 22, fill=1, stroke=1)
+            self.canvas.setLineWidth(BORDER_W)
+            bw = int(C["stepBadge"]["width"])
+            bh = int(C["stepBadge"]["height"])
+            self.canvas.rect(ML, self.y - 4, bw, bh, fill=1, stroke=1)
             self.canvas.setFont("Display", 10)
             self.canvas.setFillColorRGB(*rgb(INK))
             self.canvas.drawCentredString(ML + 14, self.y + 2, f"{index:02d}")
@@ -261,7 +314,7 @@ class Guide:
         self.canvas.rect(x + 4, self.y - dh - 4, dw, dh, fill=1, stroke=0)
         self.canvas.drawImage(img, x, self.y - dh, width=dw, height=dh, preserveAspectRatio=True, mask="auto")
         self.canvas.setStrokeColorRGB(*rgb(INK))
-        self.canvas.setLineWidth(2)
+        self.canvas.setLineWidth(BORDER_W)
         self.canvas.rect(x, self.y - dh, dw, dh, fill=0, stroke=1)
         self.y -= dh + 20
 
